@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { useT } from '@/lib/i18n';
-import { generateId } from '@/lib/utils';
+import { generateId, parseAmountInput } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -134,9 +134,10 @@ export function AddItemDialog({ open, onOpenChange, defaultCategory }: AddItemDi
             <div>
               <Label className="text-xs">{t('minBudget')}</Label>
               <Input
-                type="number"
+                type="text"
+                inputMode="decimal"
                 value={form.min || ''}
-                onChange={(e) => setForm((f) => ({ ...f, min: parseFloat(e.target.value) || 0 }))}
+                onChange={(e) => setForm((f) => ({ ...f, min: parseAmountInput(e.target.value) ?? 0 }))}
                 className="mt-1 font-mono text-sm"
                 placeholder="0"
               />
@@ -144,9 +145,10 @@ export function AddItemDialog({ open, onOpenChange, defaultCategory }: AddItemDi
             <div>
               <Label className="text-xs">{t('maxBudget')}</Label>
               <Input
-                type="number"
+                type="text"
+                inputMode="decimal"
                 value={form.max || ''}
-                onChange={(e) => setForm((f) => ({ ...f, max: parseFloat(e.target.value) || 0 }))}
+                onChange={(e) => setForm((f) => ({ ...f, max: parseAmountInput(e.target.value) ?? 0 }))}
                 className="mt-1 font-mono text-sm"
                 placeholder="0"
               />
@@ -154,9 +156,10 @@ export function AddItemDialog({ open, onOpenChange, defaultCategory }: AddItemDi
             <div>
               <Label className="text-xs">{t('estimate')}</Label>
               <Input
-                type="number"
+                type="text"
+                inputMode="decimal"
                 value={form.default || ''}
-                onChange={(e) => setForm((f) => ({ ...f, default: parseFloat(e.target.value) || 0 }))}
+                onChange={(e) => setForm((f) => ({ ...f, default: parseAmountInput(e.target.value) ?? 0 }))}
                 className="mt-1 font-mono text-sm"
                 placeholder="0"
               />

@@ -163,7 +163,15 @@ export interface StoreState {
   
   // UI state
   activeStep: number | null;
-  
+
+  // Shared preset/city selection (Hero + Scenarios stay in sync).
+  // 'custom' means the user edited estimates by hand after a preset.
+  activePreset: 'budget' | 'standard' | 'comfortable' | 'custom';
+  activeCity: string;
+
+  // Ticked timeline milestones, keyed `${intakeType}-${year}-${milestoneId}`
+  checkedMilestones: Record<string, boolean>;
+
   // Actions
   setLanguage: (lang: Language) => void;
   setItems: (items: UserCostItem[]) => void;
@@ -176,10 +184,13 @@ export interface StoreState {
   setActualPaid: (id: string, value: number | null) => void;
   setExchangeRate: (rate: Partial<ExchangeRate>) => void;
   setActiveStep: (step: number | null) => void;
+  setActivePreset: (preset: StoreState['activePreset']) => void;
+  setActiveCity: (city: string) => void;
+  toggleMilestone: (key: string) => void;
   setIntake: (intake: TimelineIntake | null) => void;
   addScenario: (scenario: Scenario) => void;
   removeScenario: (id: string) => void;
   resetToDefaults: () => void;
-  importData: (data: string) => void;
+  importData: (data: string) => boolean;
   exportData: () => string;
 }

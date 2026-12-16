@@ -179,7 +179,7 @@ export default function HomePage() {
         <div className="border-b pb-4">
           <div className="flex items-center justify-between">
             <h1 className="text-2xl font-black tracking-tight">GermanyCostBD</h1>
-            <span className="text-xs text-gray-500">germanycostbd.vercel.app</span>
+            <span className="text-xs text-gray-500">germanycostbd-omega.vercel.app</span>
           </div>
           <p className="text-sm font-semibold text-gray-700 mt-1">
             {language === 'bn' ? 'উচ্চশিক্ষা খরচ পরিকল্পনা ও প্রস্তুতি রিপোর্ট' : 'Study Abroad Cost Report & Budget Breakdown'}
@@ -296,6 +296,18 @@ export default function HomePage() {
           SCREEN MAIN INTERFACE
          ========================================================================= */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 space-y-6 print:hidden">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+            {language === 'bn'
+              ? 'জার্মানিতে পড়াশোনার খরচ পরিকল্পনা'
+              : 'Study in Germany Cost Planner'}
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+            {language === 'bn'
+              ? 'বাংলাদেশ থেকে জার্মানিতে উচ্চশিক্ষার অফেরতযোগ্য খরচ, ব্লকড একাউন্ট (€১১,৯০৪) ও ভিসা প্রস্তুতির সম্পূর্ণ হিসাব — লাইভ EUR/BDT রেটসহ।'
+              : 'Full cost breakdown for Bangladeshi students heading to Germany: non-recoverable fees, the €11,904 blocked account, and visa preparation — with live EUR/BDT rates.'}
+          </p>
+        </div>
         {/* Mobile-Only Tab Bar (Desktop uses Header navigation) */}
         <div className="md:hidden flex items-center justify-start overflow-x-auto no-scrollbar gap-1.5 p-1 bg-muted/60 border border-border/60 rounded-xl">
           {navTabs.map((tab) => {
@@ -325,8 +337,27 @@ export default function HomePage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               <div className="lg:col-span-8 space-y-6">
-                <BudgetCharts />
+                <BudgetCharts
+                  onCategorySelect={(step) => {
+                    setActiveTab('checklist');
+                    setTimeout(() => {
+                      document
+                        .getElementById(`step-${step}`)
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }, 80);
+                  }}
+                />
                 <SmartInsights />
+                <section className="rounded-2xl border border-border/70 bg-card p-5 space-y-2 text-sm leading-relaxed">
+                  <h2 className="text-base font-bold">
+                    {language === 'bn' ? 'কীভাবে হিসাব করা হয়' : 'How the estimate works'}
+                  </h2>
+                  <p className="text-muted-foreground text-xs sm:text-sm">
+                    {language === 'bn'
+                      ? 'খরচ দুই ভাগে দেখানো হয়: অফেরতযোগ্য খরচ (IELTS, uni-assist, ভিসা ফি, বিমান টিকেট ইত্যাদি) এবং নিজের তহবিল (ব্লকড একাউন্ট €১১,৯০৪ ও বাসার জামানত), যা জার্মানিতে প্রতি মাসে ফেরত পাওয়া যায়। ইউরো খরচ লাইভ EUR/BDT রেট ও ব্যাংক মার্জিন দিয়ে টাকায় রূপান্তর করা হয়। প্রতিটি খাতের উৎস ও শেষ যাচাইয়ের তারিখ চেকলিস্টে দেওয়া আছে।'
+                      : 'Costs are split into non-recoverable fees (IELTS, uni-assist, visa fee, flight, etc.) and funds you still own (the €11,904 blocked account and housing deposit), which are released back to you monthly in Germany. Euro amounts convert at the live EUR/BDT rate plus your bank margin. Each item in the checklist shows its source and last-verified date.'}
+                  </p>
+                </section>
               </div>
               <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-20 self-start">
                 <ExportShare />

@@ -11,7 +11,9 @@ import {
   extractDomain,
   getFreshnessStatus,
   formatDateLocalized,
+  parseAmountInput,
 } from '@/lib/utils';
+import { useToast } from '@/components/ui/toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -22,9 +24,7 @@ import {
   Trash2,
   Info,
   MoreHorizontal,
-  ChevronDown,
   ChevronUp,
-  Check,
 } from 'lucide-react';
 
 interface CostItemCardProps {
@@ -34,7 +34,9 @@ interface CostItemCardProps {
 
 export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
   const t = useT();
-  const { toggleArranged, setEstimate, setActualPaid, deleteItem, exchangeRate, language } = useStore();
+  const { toggleArranged, setEstimate, setActualPaid, deleteItem, items, setItems, exchangeRate, language } = useStore();
+  const { addToast } = useToast();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
   const effectiveRate = getEffectiveRate(
@@ -43,7 +45,6 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
   );
 
   const bdtEstimate = convertToBDT(item.estimate, item.currency, effectiveRate, 0);
-  const bdtActual = item.actualPaid !== null ? convertToBDT(item.actualPaid, item.currency, effectiveRate, 0) : null;
 
   // Freshness & Domain extraction
   const domain = extractDomain(item.sourceUrl);
@@ -210,9 +211,10 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
                   {t('estimate')} ({item.currency})
                 </label>
                 <Input
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
                   value={item.estimate}
-                  onChange={(e) => setEstimate(item.id, parseFloat(e.target.value) || 0)}
+                  onChange={(e) => setEstimate(item.id, parseAmountInput(e.target.value) ?? 0)}
                   className="h-8 text-xs font-mono bg-background"
                 />
               </div>
@@ -222,11 +224,12 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
                   {t('actualPaid')} ({item.currency})
                 </label>
                 <Input
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
                   value={item.actualPaid ?? ''}
                   onChange={(e) => {
                     const val = e.target.value;
-                    setActualPaid(item.id, val === '' ? null : parseFloat(val) || 0);
+                    setActualPaid(item.id, val.trim() === '' ? null : parseAmountInput(val) ?? 0);
                   }}
                   className="h-8 text-xs font-mono bg-background"
                   placeholder="—"
@@ -240,11 +243,25 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
                 <Button
                   variant="destructive"
                   size="sm"
-                  onClick={() => deleteItem(item.id)}
+                  onClick={() => {
+                    if (!confirmingDelete) {
+                      setConfirmingDelete(true);
+                      return;
+                    }
+                    const previousItems = items;
+                    deleteItem(item.id);
+                    addToast({
+                      title: language === 'bn' ? 'আইটেম মুছে ফেলা হয়েছে' : 'Item deleted',
+                      variant: 'success',
+                      action: { label: t('undo'), onClick: () => setItems(previousItems) },
+                    });
+                  }}
                   className="h-7 text-xs"
                 >
                   <Trash2 className="h-3.5 w-3.5 mr-1" />
-                  {t('deleteItem')}
+                  {confirmingDelete
+                    ? language === 'bn' ? 'নিশ্চিত মুছবেন?' : 'Confirm delete?'
+                    : t('deleteItem')}
                 </Button>
               </div>
             )}

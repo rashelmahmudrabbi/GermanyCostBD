@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { useStore } from '@/lib/store';
 import { useT } from '@/lib/i18n';
 import { UserCostItem } from '@/types';
@@ -9,7 +8,7 @@ import { CostItemCard } from './CostItemCard';
 import { AddItemDialog } from './AddItemDialog';
 import { ItemEditSheet } from './ItemEditSheet';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import {
@@ -55,10 +54,11 @@ export function CostList() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<FilterType>('all');
 
-  // Accordion open/close state: active step or first category open by default
-  const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({
-    preparation: true,
-  });
+  // Accordion open/close state: every category starts open, and the
+  // first click on a header closes it (explicit boolean per category).
+  const [openCategories, setOpenCategories] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(costsData.categories.map((c) => [c.id, true]))
+  );
 
   const categories = costsData.categories;
 
@@ -240,12 +240,19 @@ export function CostList() {
           const arrangedInCat = allItemsInCat.filter((i) => i.arranged).length;
           const isCategoryComplete = allItemsInCat.length > 0 && arrangedInCat === allItemsInCat.length;
 
-          const categoryTotalBDT = categoryItems.reduce((acc, item) => {
+          // Header total is always the full category total; a filtered
+          // subtotal is shown separately so search/filter never makes
+          // the category look cheaper than it is.
+          const categoryTotalBDT = allItemsInCat.reduce((acc, item) => {
             return acc + convertToBDT(item.estimate, item.currency, effectiveRate, 0);
           }, 0);
+          const filteredTotalBDT = categoryItems.reduce((acc, item) => {
+            return acc + convertToBDT(item.estimate, item.currency, effectiveRate, 0);
+          }, 0);
+          const isFiltered = searchQuery.length > 0 || statusFilter !== 'all';
 
           const stepIndex = categories.findIndex((c) => c.id === category.id);
-          const isOpen = activeStep === stepIndex || openCategories[category.id] !== false || searchQuery.length > 0;
+          const isOpen = searchQuery.length > 0 || openCategories[category.id] === true;
           const Icon = CATEGORY_ICONS[category.id] || FileText;
 
           return (
@@ -254,27 +261,40 @@ export function CostList() {
               id={`step-${stepIndex}`}
               className="scroll-mt-24 overflow-hidden border-border/70 shadow-xs transition-all"
             >
-              {/* Category Collapsible Header */}
-              <div
-                onClick={() => toggleCategory(category.id)}
-                className="bg-muted/30 hover:bg-muted/50 py-3 px-4 md:px-5 border-b border-border/40 flex items-center justify-between gap-3 cursor-pointer select-none transition-colors"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              {/* Category Collapsible Header (keyboard-accessible) */}
+              <div className="bg-muted/30 hover:bg-muted/50 py-3 px-4 md:px-5 border-b border-border/40 flex items-center justify-between gap-3 select-none transition-colors">
+                <button
+                  type="button"
+                  onClick={() => toggleCategory(category.id)}
+                  aria-expanded={isOpen}
+                  aria-controls={`category-panel-${category.id}`}
+                  className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                >
+                  <span className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
                     <Icon className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <CardTitle className="text-sm md:text-base font-bold leading-tight truncate">
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm md:text-base font-bold leading-tight truncate">
                       {language === 'bn' ? category.labelBn : category.labelEn}
-                    </CardTitle>
-                    <p className="text-[11px] text-muted-foreground mt-0.5 font-mono">
+                    </span>
+                    <span className="block text-[11px] text-muted-foreground mt-0.5 font-mono">
                       {language === 'bn' ? 'মোট: ' : 'Total: '}
                       <span className="font-semibold text-foreground">
                         {formatCurrency(categoryTotalBDT, 'BDT', language)}
                       </span>
-                    </p>
-                  </div>
-                </div>
+                      {isFiltered && categoryItems.length !== allItemsInCat.length && (
+                        <span>
+                          {' · '}
+                          {language === 'bn' ? 'ফিল্টারে: ' : 'Filtered: '}
+                          {formatCurrency(filteredTotalBDT, 'BDT', language)}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                  <span className="text-muted-foreground shrink-0 ml-auto">
+                    {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                  </span>
+                </button>
 
                 <div className="flex items-center gap-2 shrink-0">
                   <Badge
@@ -287,25 +307,20 @@ export function CostList() {
                   </Badge>
 
                   <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleOpenAddForCategory(category.id);
-                    }}
-                    className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-background/80"
+                    type="button"
+                    onClick={() => handleOpenAddForCategory(category.id)}
+                    className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-background/80 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                     title={t('addItem')}
+                    aria-label={t('addItem')}
                   >
                     <Plus className="h-4 w-4" />
                   </button>
-
-                  <div className="text-muted-foreground">
-                    {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                  </div>
                 </div>
               </div>
 
               {/* Items List */}
               {isOpen && (
-                <CardContent className="p-3 sm:p-4 space-y-2.5">
+                <CardContent id={`category-panel-${category.id}`} className="p-3 sm:p-4 space-y-2.5">
                   {categoryItems.length === 0 ? (
                     <div className="text-center py-6 text-xs text-muted-foreground">
                       {searchQuery || statusFilter !== 'all'

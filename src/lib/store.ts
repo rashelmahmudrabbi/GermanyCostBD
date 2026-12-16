@@ -2,11 +2,11 @@
 
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { UserCostItem, ExchangeRate, Scenario, TimelineIntake, TimelineDeadline, Language, StoreState } from '@/types';
+import { UserCostItem, ExchangeRate, Scenario, TimelineIntake, Language, StoreState } from '@/types';
 import costsData from '@/data/costs.json';
-import { initializeItems, generateDeadlines, getNextUpcomingIntake } from '@/lib/budget';
+import { initializeItems, generateDeadlines, getNextUpcomingIntake, sanitizeItems, isValidAmount } from '@/lib/budget';
 
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
 function getDefaultItems(): UserCostItem[] {
   return initializeItems(costsData as any);
@@ -27,6 +27,32 @@ function getDefaultExchangeRate(): ExchangeRate {
 
 function getDefaultIntake(): TimelineIntake {
   return getNextUpcomingIntake(new Date());
+}
+
+
+/**
+ * Merge current seed data into persisted items: new seed items appear,
+ * seed metadata (labels, ranges, sources) refreshes, and an estimate
+ * the user never touched follows a changed seed default. The user's
+ * own estimates, actuals, arranged flags and custom items are kept.
+ */
+function mergeSeedItems(persisted: UserCostItem[]): UserCostItem[] {
+  const seed = getDefaultItems();
+  const byId = new Map(persisted.map((i) => [i.id, i]));
+  const merged = seed.map((seedItem) => {
+    const existing = byId.get(seedItem.id);
+    if (!existing) return seedItem;
+    const untouched = existing.estimate === existing.default;
+    return {
+      ...seedItem,
+      estimate: untouched ? seedItem.default : existing.estimate,
+      actualPaid: existing.actualPaid,
+      arranged: existing.arranged,
+      order: existing.order,
+    };
+  });
+  const custom = persisted.filter((i) => i.isCustom && !seed.some((s) => s.id === i.id));
+  return [...merged, ...custom];
 }
 
 // Safe schema migration logic
@@ -77,6 +103,8 @@ function migrateState(persistedState: any, version: number): any {
 
   if (!updatedItems || updatedItems.length === 0) {
     updatedItems = getDefaultItems();
+  } else {
+    updatedItems = mergeSeedItems(updatedItems);
   }
 
   const defaultIntake = getDefaultIntake();
@@ -85,6 +113,9 @@ function migrateState(persistedState: any, version: number): any {
     ...persistedState,
     schemaVersion: SCHEMA_VERSION,
     items: updatedItems,
+    activePreset: persistedState.activePreset || 'standard',
+    activeCity: persistedState.activeCity || 'berlin',
+    checkedMilestones: persistedState.checkedMilestones || {},
     intake: persistedState.intake || defaultIntake,
     deadlines: generateDeadlines(persistedState.intake || defaultIntake, persistedState.language || 'bn'),
   };
@@ -104,6 +135,9 @@ export const useStore = create<StoreState>()(
         intake: initialIntake,
         deadlines: generateDeadlines(initialIntake, 'bn'),
         activeStep: null,
+        activePreset: 'standard',
+        activeCity: 'berlin',
+        checkedMilestones: {},
 
         setLanguage: (language: Language) => {
           set({ language });
@@ -169,15 +203,25 @@ export const useStore = create<StoreState>()(
 
         setEstimate: (id: string, value: number) =>
           set((state) => ({
+            // Hand-editing an estimate means no preset describes the plan.
+            activePreset: 'custom',
             items: state.items.map((item) =>
-              item.id === id ? { ...item, estimate: value } : item
+              item.id === id
+                ? { ...item, estimate: Number.isFinite(value) ? Math.max(0, value) : item.estimate }
+                : item
             ),
           })),
 
         setActualPaid: (id: string, value: number | null) =>
           set((state) => ({
             items: state.items.map((item) =>
-              item.id === id ? { ...item, actualPaid: value } : item
+              item.id === id
+                ? {
+                    ...item,
+                    actualPaid:
+                      value === null ? null : Number.isFinite(value) ? Math.max(0, value) : item.actualPaid,
+                  }
+                : item
             ),
           })),
 
@@ -187,6 +231,18 @@ export const useStore = create<StoreState>()(
           })),
 
         setActiveStep: (step: number | null) => set({ activeStep: step }),
+
+        setActivePreset: (preset) => set({ activePreset: preset }),
+
+        setActiveCity: (city: string) => set({ activeCity: city }),
+
+        toggleMilestone: (key: string) =>
+          set((state) => ({
+            checkedMilestones: {
+              ...state.checkedMilestones,
+              [key]: !state.checkedMilestones[key],
+            },
+          })),
 
         setIntake: (intake: TimelineIntake | null) => {
           if (intake) {
@@ -217,23 +273,73 @@ export const useStore = create<StoreState>()(
             intake: defaultIntake,
             deadlines: generateDeadlines(defaultIntake, get().language),
             activeStep: null,
+            activePreset: 'standard',
+            activeCity: 'berlin',
+            checkedMilestones: {},
           });
         },
 
-        importData: (jsonString: string) => {
+        importData: (jsonString: string): boolean => {
           try {
             const data = JSON.parse(jsonString);
-            if (data.items) {
-              set({
-                items: data.items,
-                exchangeRate: data.exchangeRate || getDefaultExchangeRate(),
-                scenarios: data.scenarios || [],
-                intake: data.intake || getDefaultIntake(),
-                deadlines: data.deadlines || generateDeadlines(data.intake || getDefaultIntake(), get().language),
-              });
-            }
+            const items = sanitizeItems(data?.items);
+            if (!items) return false;
+
+            const rate = data.exchangeRate;
+            const exchangeRate: ExchangeRate =
+              rate && isValidAmount(rate.rate) && rate.rate > 0
+                ? {
+                    rate: rate.rate,
+                    source: typeof rate.source === 'string' ? rate.source : 'imported',
+                    timestamp: isValidAmount(rate.timestamp) ? rate.timestamp : Date.now(),
+                    bankMargin: isValidAmount(rate.bankMargin) && rate.bankMargin <= 5 ? rate.bankMargin : 2,
+                    manualOverride: rate.manualOverride === true,
+                    manualRate: isValidAmount(rate.manualRate) ? rate.manualRate : undefined,
+                  }
+                : getDefaultExchangeRate();
+
+            const intake: TimelineIntake =
+              data.intake &&
+              (data.intake.type === 'winter' || data.intake.type === 'summer') &&
+              Number.isInteger(data.intake.year)
+                ? data.intake
+                : getDefaultIntake();
+
+            const scenarios: Scenario[] = Array.isArray(data.scenarios)
+              ? data.scenarios
+                  .filter(
+                    (s: unknown): s is Record<string, unknown> =>
+                      !!s && typeof s === 'object' && typeof (s as Record<string, unknown>).id === 'string' && !!sanitizeItems((s as Record<string, unknown>).items)
+                  )
+                  .slice(0, 3)
+                  .map((s: Record<string, unknown>) => ({
+                    id: s.id as string,
+                    name: typeof s.name === 'string' ? s.name : 'Scenario',
+                    preset: typeof s.preset === 'string' ? s.preset : 'custom',
+                    city: typeof s.city === 'string' ? s.city : 'berlin',
+                    items: sanitizeItems(s.items) as UserCostItem[],
+                  }))
+              : [];
+
+            set({
+              items: mergeSeedItems(items),
+              exchangeRate,
+              scenarios,
+              intake,
+              deadlines: generateDeadlines(intake, get().language),
+              activePreset: ['budget', 'standard', 'comfortable', 'custom'].includes(data.activePreset)
+                ? data.activePreset
+                : 'custom',
+              activeCity: typeof data.activeCity === 'string' ? data.activeCity : 'berlin',
+              checkedMilestones:
+                data.checkedMilestones && typeof data.checkedMilestones === 'object'
+                  ? data.checkedMilestones
+                  : {},
+            });
+            return true;
           } catch (e) {
             console.error('Import failed:', e);
+            return false;
           }
         },
 
@@ -248,6 +354,9 @@ export const useStore = create<StoreState>()(
               scenarios: state.scenarios,
               intake: state.intake,
               deadlines: state.deadlines,
+              activePreset: state.activePreset,
+              activeCity: state.activeCity,
+              checkedMilestones: state.checkedMilestones,
             },
             null,
             2
@@ -279,6 +388,9 @@ export const useStore = create<StoreState>()(
         intake: state.intake,
         deadlines: state.deadlines,
         activeStep: state.activeStep,
+        activePreset: state.activePreset,
+        activeCity: state.activeCity,
+        checkedMilestones: state.checkedMilestones,
       }),
     }
   )

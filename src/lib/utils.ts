@@ -163,6 +163,19 @@ export function isRetainedFund(itemId: string): boolean {
   return itemId === 'blocked-account' || itemId === 'housing-deposit';
 }
 
+/**
+ * Parse a user-typed amount: accepts Bangla digits (৩১১০০), commas and
+ * spaces as thousand separators, and never returns a negative or
+ * non-finite value. Returns null for empty/invalid input.
+ */
+export function parseAmountInput(raw: string): number | null {
+  const cleaned = toEnglishDigits(raw).replace(/[,\s]/g, '');
+  if (cleaned === '' || cleaned === '.' || cleaned === '-') return null;
+  const value = Number(cleaned);
+  if (!Number.isFinite(value)) return null;
+  return Math.max(0, value);
+}
+
 export function generateId(): string {
   return `custom-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }

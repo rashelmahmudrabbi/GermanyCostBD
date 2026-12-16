@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useStore } from '@/lib/store';
 import { useT } from '@/lib/i18n';
-import { formatExchangeRate, formatRelativeTime, formatDateLocalized } from '@/lib/utils';
+import { formatExchangeRate, formatRelativeTime, parseAmountInput } from '@/lib/utils';
 import { getEffectiveRate } from '@/lib/budget';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Slider } from '@/components/ui/slider';
@@ -171,10 +171,10 @@ export function ExchangeRateModal({ open, onOpenChange }: ExchangeRateModalProps
             {exchangeRate.manualOverride && (
               <div className="pt-1">
                 <Input
-                  type="number"
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
                   value={exchangeRate.manualRate || ''}
-                  onChange={(e) => setExchangeRate({ manualRate: parseFloat(e.target.value) || 0 })}
+                  onChange={(e) => setExchangeRate({ manualRate: parseAmountInput(e.target.value) ?? 0 })}
                   placeholder="134.48"
                   className="font-mono text-sm h-8"
                 />

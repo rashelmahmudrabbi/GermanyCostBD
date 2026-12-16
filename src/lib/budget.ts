@@ -154,6 +154,49 @@ export function calculateBudget(
   };
 }
 
+export function isValidAmount(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0;
+}
+
+/** Validate/sanitize an items array from storage or an imported file. */
+export function sanitizeItems(raw: unknown): UserCostItem[] | null {
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const items: UserCostItem[] = [];
+  for (const [index, entry] of raw.entries()) {
+    if (!entry || typeof entry !== 'object') return null;
+    const it = entry as Record<string, unknown>;
+    if (typeof it.id !== 'string' || !it.id) return null;
+    if (typeof it.category !== 'string' || !it.category) return null;
+    if (it.currency !== 'BDT' && it.currency !== 'EUR') return null;
+    if (!isValidAmount(it.min) || !isValidAmount(it.max) || !isValidAmount(it.default)) return null;
+    if (!isValidAmount(it.estimate)) return null;
+    if (it.actualPaid !== null && it.actualPaid !== undefined && !isValidAmount(it.actualPaid)) return null;
+    items.push({
+      id: it.id,
+      category: it.category,
+      labelBn: typeof it.labelBn === 'string' ? it.labelBn : String(it.id),
+      labelEn: typeof it.labelEn === 'string' ? it.labelEn : String(it.id),
+      currency: it.currency,
+      min: it.min,
+      max: Math.max(it.max, it.min),
+      default: it.default,
+      type: (['fee', 'refundable', 'released-monthly', 'optional'].includes(it.type as string)
+        ? it.type
+        : 'fee') as UserCostItem['type'],
+      noteBn: typeof it.noteBn === 'string' ? it.noteBn : '',
+      noteEn: typeof it.noteEn === 'string' ? it.noteEn : '',
+      sourceUrl: typeof it.sourceUrl === 'string' ? it.sourceUrl : '',
+      lastVerified: typeof it.lastVerified === 'string' ? it.lastVerified : '',
+      isCustom: it.isCustom === true,
+      arranged: it.arranged === true,
+      estimate: it.estimate,
+      actualPaid: isValidAmount(it.actualPaid) ? it.actualPaid : null,
+      order: typeof it.order === 'number' && Number.isFinite(it.order) ? it.order : index,
+    });
+  }
+  return items;
+}
+
 /**
  * Initialize user items from seed data
  */
@@ -170,14 +213,28 @@ export function initializeItems(costsData: CostsData): UserCostItem[] {
 /**
  * Apply scenario multiplier to items
  */
+// Statutory / fixed fees that a lifestyle preset must never scale:
+// blocked account (€11,904), IELTS fee, uni-assist fees and visa fee
+// are the same whether you live frugally or comfortably.
+const FIXED_FEE_IDS = new Set([
+  'blocked-account',
+  'ielts',
+  'uni-assist-first',
+  'uni-assist-additional',
+  'visa-fee',
+]);
+
 export function applyScenario(
   items: UserCostItem[],
   multiplier: number,
   cityAdjustment?: { rentMultiplier: number; livingMultiplier: number }
 ): UserCostItem[] {
   return items.map(item => {
-    // Blocked account amount (€11,904) is statutory and never multiplied by scenario
-    if (item.id === 'blocked-account') {
+    if (FIXED_FEE_IDS.has(item.id)) {
+      return item;
+    }
+    // Custom items and items already arranged keep the user's own number.
+    if (item.isCustom || item.arranged) {
       return item;
     }
 
@@ -318,8 +375,11 @@ export function generateDeadlines(
     },
   ];
 
-  const nowTime = referenceDate.getTime();
-  const isPastIntake = intakeStartDate.getTime() < nowTime;
+  const startOfToday = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate()
+  ).getTime();
 
   return rawMilestones.map((m) => {
     const d = new Date(intakeStartDate);
@@ -329,11 +389,10 @@ export function generateDeadlines(
     d.setMonth(targetMonth);
     d.setDate(targetDateDays);
 
-    let status: 'upcoming' | 'overdue' | 'completed' = 'upcoming';
-
-    if (isPastIntake && d.getTime() < nowTime) {
-      status = 'overdue';
-    }
+    // A milestone whose date has passed is overdue even when the
+    // intake itself is still in the future.
+    const status: 'upcoming' | 'overdue' | 'completed' =
+      d.getTime() < startOfToday ? 'overdue' : 'upcoming';
 
     return {
       id: m.id,
@@ -351,8 +410,48 @@ export function generateDeadlines(
 /**
  * Generate ICS calendar content adhering to RFC 5545
  */
+function escapeICSText(text: string): string {
+  return text
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\r?\n/g, '\\n');
+}
+
+function foldICSLine(line: string): string {
+  // RFC 5545: content lines should not exceed 75 octets; fold with
+  // CRLF + a single space. Count UTF-8 bytes so Bangla text folds safely.
+  const encoder = new TextEncoder();
+  if (encoder.encode(line).length <= 75) return line;
+  const parts: string[] = [];
+  let current = '';
+  let currentBytes = 0;
+  for (const ch of line) {
+    const chBytes = encoder.encode(ch).length;
+    const limit = parts.length === 0 ? 75 : 74; // continuation lines start with a space
+    if (currentBytes + chBytes > limit) {
+      parts.push(current);
+      current = ch;
+      currentBytes = chBytes;
+    } else {
+      current += ch;
+      currentBytes += chBytes;
+    }
+  }
+  if (current) parts.push(current);
+  return parts.join('\r\n ');
+}
+
+function icsDateOnly(d: Date): string {
+  // Local calendar date (not UTC) so the event lands on the intended day.
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}${m}${day}`;
+}
+
 export function generateICS(
-  deadlines: { labelEn: string; labelBn: string; date: Date }[],
+  deadlines: { id?: string; labelEn: string; labelBn: string; date: Date }[],
   language: Language
 ): string {
   const lines = [
@@ -362,23 +461,29 @@ export function generateICS(
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
   ];
+  const dtstamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
 
   for (const d of deadlines) {
-    const dateStr = d.date.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    const start = icsDateOnly(d.date);
+    const nextDay = new Date(d.date.getFullYear(), d.date.getMonth(), d.date.getDate() + 1);
     const summary = language === 'bn' ? d.labelBn : d.labelEn;
+    // Deterministic UID: re-importing the same export updates the
+    // existing events instead of duplicating them.
+    const uid = `${d.id || 'milestone'}-${start}@germanycostbd-omega.vercel.app`;
     lines.push(
       'BEGIN:VEVENT',
-      `DTSTART;VALUE=DATE:${dateStr.slice(0, 8)}`,
-      `DTEND;VALUE=DATE:${dateStr.slice(0, 8)}`,
-      `SUMMARY:${summary}`,
-      `DESCRIPTION:GermanyCostBD - Study in Germany milestone reminder`,
-      `UID:${d.date.getTime()}-${Math.random().toString(36).slice(2, 7)}@germanycostbd.com`,
+      `UID:${uid}`,
+      `DTSTAMP:${dtstamp}`,
+      `DTSTART;VALUE=DATE:${start}`,
+      `DTEND;VALUE=DATE:${icsDateOnly(nextDay)}`,
+      `SUMMARY:${escapeICSText(summary)}`,
+      `DESCRIPTION:${escapeICSText('GermanyCostBD - Study in Germany milestone reminder')}`,
       'END:VEVENT'
     );
   }
 
   lines.push('END:VCALENDAR');
-  return lines.join('\r\n');
+  return lines.map(foldICSLine).join('\r\n') + '\r\n';
 }
 
 /**

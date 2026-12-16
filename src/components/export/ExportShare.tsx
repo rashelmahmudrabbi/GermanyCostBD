@@ -54,16 +54,20 @@ export function ExportShare() {
 
     const reader = new FileReader();
     reader.onload = (event) => {
-      try {
-        const text = event.target?.result as string;
-        importData(text);
+      const text = event.target?.result as string;
+      const backupBeforeImport = exportData();
+      if (importData(text)) {
         addToast({
           title: language === 'bn' ? 'ডেটা সফলভাবে ইমপোর্ট হয়েছে' : 'Data imported successfully',
           variant: 'success',
+          action: {
+            label: t('undo'),
+            onClick: () => importData(backupBeforeImport),
+          },
         });
-      } catch (err) {
+      } else {
         addToast({
-          title: language === 'bn' ? 'ফাইল সঠিক নয়' : 'Invalid backup file',
+          title: language === 'bn' ? 'ফাইল সঠিক নয় — কিছুই বদলায়নি' : 'Invalid backup file — nothing was changed',
           variant: 'destructive',
         });
       }

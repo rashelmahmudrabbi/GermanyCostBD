@@ -37,12 +37,12 @@ export const metadata: Metadata = {
     "জার্মানি স্টুডেন্ট ভিসা",
   ],
   authors: [{ name: "GermanyCostBD" }],
-  metadataBase: new URL("https://germanycostbd.vercel.app"),
+  metadataBase: new URL("https://germanycostbd-omega.vercel.app"),
   openGraph: {
     title: "GermanyCostBD — Study in Germany Cost Planner & Tracker",
     description:
       "A personal study-abroad cost planner and preparation tracker for Bangladeshi students heading to Germany. Live exchange rates, blocked account calculation, visa checklist, and budget comparison.",
-    url: "https://germanycostbd.vercel.app",
+    url: "https://germanycostbd-omega.vercel.app",
     siteName: "GermanyCostBD",
     locale: "bn_BD",
     type: "website",
@@ -53,7 +53,7 @@ export const metadata: Metadata = {
     description:
       "Plan your higher education costs from Bangladesh to Germany. Accurate breakdown of non-recoverable costs vs blocked account funds.",
   },
-  manifest: "/manifest.json",
+  alternates: { canonical: "/" },
   icons: {
     icon: "/favicon.ico",
   },

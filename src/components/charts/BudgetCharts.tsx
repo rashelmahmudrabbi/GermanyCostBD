@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '@/lib/store';
 import { useT } from '@/lib/i18n';
-import { calculateBudget, getEffectiveRate } from '@/lib/budget';
+import { calculateBudget, convertToBDT, getEffectiveRate, isRetainedFund } from '@/lib/budget';
 import { formatCurrency, formatNumber } from '@/lib/utils';
 import costsData from '@/data/costs.json';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -12,12 +12,16 @@ import { PieChart as PieIcon, BarChart2, Table } from 'lucide-react';
 
 interface BudgetChartsProps {
   categories?: any[];
+  onCategorySelect?: (step: number) => void;
 }
 
-export function BudgetCharts({ categories = costsData.categories }: BudgetChartsProps) {
+export function BudgetCharts({ categories = costsData.categories, onCategorySelect }: BudgetChartsProps) {
   const t = useT();
   const { items, exchangeRate, activeStep, setActiveStep, language } = useStore();
   const [viewMode, setViewMode] = useState<'donut' | 'bar' | 'table'>('donut');
+  // 'sunk' excludes the blocked account/deposit so smaller categories
+  // stay readable instead of being dwarfed by retained funds.
+  const [donutScope, setDonutScope] = useState<'all' | 'sunk'>('sunk');
 
   const effectiveRate = getEffectiveRate(
     exchangeRate.manualOverride ? (exchangeRate.manualRate || exchangeRate.rate) : exchangeRate.rate,
@@ -39,17 +43,25 @@ export function BudgetCharts({ categories = costsData.categories }: BudgetCharts
   const donutData = useMemo(() => {
     return categories
       .map((cat) => {
-        const catBudget = budget.byCategory[cat.id];
+        const value =
+          donutScope === 'sunk'
+            ? items
+                .filter((i) => i.category === cat.id && !isRetainedFund(i))
+                .reduce((acc, i) => acc + convertToBDT(i.estimate, i.currency, effectiveRate, 0), 0)
+            : budget.byCategory[cat.id]?.selectedBDT || 0;
         return {
           id: cat.id,
           step: cat.step,
           name: language === 'bn' ? cat.labelBn : cat.labelEn,
-          value: catBudget ? catBudget.selectedBDT : 0,
+          value,
           color: categoryColors[cat.id] || '#64748b',
         };
       })
       .filter((d) => d.value > 0);
-  }, [categories, budget, language]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [categories, budget, language, donutScope, items, effectiveRate]);
+
+  const donutTotal = donutData.reduce((acc, d) => acc + d.value, 0);
 
   const barData = useMemo(() => {
     return categories.map((cat) => {
@@ -67,10 +79,12 @@ export function BudgetCharts({ categories = costsData.categories }: BudgetCharts
 
   const handlePieClick = (entry: any) => {
     if (entry && typeof entry.step === 'number') {
-      setActiveStep(activeStep === entry.step ? null : entry.step);
-      const element = document.getElementById(`step-${entry.step}`);
-      if (element) {
-        element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setActiveStep(entry.step);
+      if (onCategorySelect) {
+        // Checklist lives on another tab: switch first, then scroll.
+        onCategorySelect(entry.step);
+      } else {
+        document.getElementById(`step-${entry.step}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     }
   };
@@ -80,9 +94,7 @@ export function BudgetCharts({ categories = costsData.categories }: BudgetCharts
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       const percent =
-        budget.totalSelectedBDT > 0
-          ? Math.round((data.value / budget.totalSelectedBDT) * 100)
-          : 0;
+        donutTotal > 0 ? Math.round((data.value / donutTotal) * 100) : 0;
       return (
         <div className="bg-popover/95 backdrop-blur-md border border-border px-3 py-2 rounded-xl shadow-lg text-xs pointer-events-none z-50 animate-in fade-in-50">
           <div className="flex items-center gap-1.5 font-semibold text-foreground mb-0.5">
@@ -172,6 +184,21 @@ export function BudgetCharts({ categories = costsData.categories }: BudgetCharts
         </div>
 
         {viewMode === 'donut' ? (
+          <>
+          <div className="flex items-center gap-1.5 mb-2 text-xs">
+            <button
+              onClick={() => setDonutScope('sunk')}
+              className={`px-2.5 py-1 rounded-lg font-medium cursor-pointer ${donutScope === 'sunk' ? 'bg-primary text-primary-foreground' : 'bg-muted/50 text-muted-foreground hover:text-foreground'}`}
+            >
+              {language === 'bn' ? 'শুধু অফেরতযোগ্য' : 'Non-recoverable only'}
+            </button>
+            <button
+              onClick={() => setDonutScope('all')}
+              className={`px-2.5 py-1 rounded-lg font-medium cursor-pointer ${donutScope === 'all' ? 'bg-primary text-primary-foreground' : 'bg-muted/50 text-muted-foreground hover:text-foreground'}`}
+            >
+              {language === 'bn' ? 'সব তহবিলসহ' : 'Including retained funds'}
+            </button>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-4">
             {/* Donut Chart with Perfectly Centered Summary Label */}
             <div className="md:col-span-7 h-[250px] w-full relative flex items-center justify-center">
@@ -207,7 +234,7 @@ export function BudgetCharts({ categories = costsData.categories }: BudgetCharts
                   {t('selectedBudget')}
                 </span>
                 <span className="text-sm sm:text-base font-black font-mono text-foreground mt-1 leading-tight tracking-tight">
-                  {formatCurrency(budget.totalSelectedBDT, 'BDT', language)}
+                  {formatCurrency(donutTotal, 'BDT', language)}
                 </span>
               </div>
             </div>
@@ -216,9 +243,7 @@ export function BudgetCharts({ categories = costsData.categories }: BudgetCharts
             <div className="md:col-span-5 space-y-1.5 text-xs">
               {donutData.map((d) => {
                 const percent =
-                  budget.totalSelectedBDT > 0
-                    ? Math.round((d.value / budget.totalSelectedBDT) * 100)
-                    : 0;
+                  donutTotal > 0 ? Math.round((d.value / donutTotal) * 100) : 0;
                 const isSelected = activeStep === d.step;
 
                 return (
@@ -249,6 +274,7 @@ export function BudgetCharts({ categories = costsData.categories }: BudgetCharts
               })}
             </div>
           </div>
+          </>
         ) : viewMode === 'bar' ? (
           <div className="h-[270px] w-full pt-1">
             <ResponsiveContainer width="100%" height="100%">
@@ -286,6 +312,7 @@ export function BudgetCharts({ categories = costsData.categories }: BudgetCharts
                 <Bar dataKey="min" fill="#94a3b8" name={t('minBudget')} radius={[4, 4, 0, 0]} />
                 <Bar dataKey="selected" fill="#0284c7" name={t('selectedBudget')} radius={[4, 4, 0, 0]} />
                 <Bar dataKey="actual" fill="#10b981" name={t('actualSpent')} radius={[4, 4, 0, 0]} />
+                <Bar dataKey="max" fill="#f59e0b" name={t('maxBudget')} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -298,7 +325,8 @@ export function BudgetCharts({ categories = costsData.categories }: BudgetCharts
                   <th className="py-2 pr-3">{t('step')}</th>
                   <th className="py-2 px-2 text-right">{t('minBudget')}</th>
                   <th className="py-2 px-2 text-right">{t('selectedBudget')}</th>
-                  <th className="py-2 pl-2 text-right">{t('actualSpent')}</th>
+                  <th className="py-2 px-2 text-right">{t('actualSpent')}</th>
+                  <th className="py-2 pl-2 text-right">{t('maxBudget')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -315,8 +343,11 @@ export function BudgetCharts({ categories = costsData.categories }: BudgetCharts
                       <td className="py-2 px-2 text-right font-mono font-semibold">
                         {formatCurrency(b?.selectedBDT || 0, 'BDT', language)}
                       </td>
-                      <td className="py-2 pl-2 text-right font-mono text-emerald-600 dark:text-emerald-400">
+                      <td className="py-2 px-2 text-right font-mono text-emerald-600 dark:text-emerald-400">
                         {formatCurrency(b?.actualBDT || 0, 'BDT', language)}
+                      </td>
+                      <td className="py-2 pl-2 text-right font-mono">
+                        {formatCurrency(b?.maxBDT || 0, 'BDT', language)}
                       </td>
                     </tr>
                   );

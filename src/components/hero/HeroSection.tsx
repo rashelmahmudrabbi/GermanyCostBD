@@ -7,8 +7,9 @@ import { useT } from '@/lib/i18n';
 import { calculateBudget, getEffectiveRate, applyScenario } from '@/lib/budget';
 import { formatCurrency, formatNumber } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { useToast } from '@/components/ui/toast';
 import costsData from '@/data/costs.json';
-import { ShieldCheck, CheckCircle2, Wallet, ArrowRight, HelpCircle } from 'lucide-react';
+import { ShieldCheck, CheckCircle2, Wallet, ArrowRight } from 'lucide-react';
 
 function AnimatedNumber({
   value,
@@ -19,9 +20,10 @@ function AnimatedNumber({
   currency: 'BDT' | 'EUR';
   language: 'bn' | 'en';
 }) {
-  const spring = useSpring(0, { stiffness: 65, damping: 24 });
+  // Start at the real value so crawlers/screen readers never see ৳0.
+  const spring = useSpring(value, { stiffness: 65, damping: 24 });
   const display = useTransform(spring, (v) => formatCurrency(Math.round(v), currency, language));
-  const [displayValue, setDisplayValue] = useState(formatCurrency(0, currency, language));
+  const [displayValue, setDisplayValue] = useState(formatCurrency(value, currency, language));
 
   useEffect(() => {
     spring.set(value);
@@ -34,8 +36,8 @@ function AnimatedNumber({
 
 export function HeroSection() {
   const t = useT();
-  const { items, setItems, exchangeRate, language } = useStore();
-  const [activePreset, setActivePreset] = useState<'budget' | 'standard' | 'comfortable'>('standard');
+  const { items, setItems, exchangeRate, language, activePreset, setActivePreset, activeCity } = useStore();
+  const { addToast } = useToast();
 
   const categories = costsData.categories as any[];
   const presets = costsData.scenarios as Record<string, any>;
@@ -50,11 +52,26 @@ export function HeroSection() {
   const sunkRemaining = Math.max(0, budget.sunkSelectedBDT - budget.sunkActualBDT);
 
   const handleQuickPreset = (presetKey: 'budget' | 'standard' | 'comfortable') => {
-    setActivePreset(presetKey);
     const preset = presets[presetKey];
-    if (preset) {
-      setItems(applyScenario(items, preset.multiplier));
-    }
+    if (!preset) return;
+    const previousItems = items;
+    const previousPreset = activePreset;
+    setActivePreset(presetKey);
+    setItems(applyScenario(items, preset.multiplier, costsData.cityAdjustments[activeCity as keyof typeof costsData.cityAdjustments]));
+    addToast({
+      title:
+        language === 'bn'
+          ? `${preset.labelBn} প্রিসেট প্রয়োগ হয়েছে (নির্দিষ্ট ফি অপরিবর্তিত)`
+          : `${preset.labelEn} preset applied (fixed fees unchanged)`,
+      variant: 'success',
+      action: {
+        label: t('undo'),
+        onClick: () => {
+          setItems(previousItems);
+          setActivePreset(previousPreset);
+        },
+      },
+    });
   };
 
   return (

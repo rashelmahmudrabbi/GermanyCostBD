@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { useT } from '@/lib/i18n';
 import { generateDeadlines, generateICS, getNextUpcomingIntake } from '@/lib/budget';
@@ -14,12 +13,12 @@ import { Calendar, Download, Clock, CheckCircle, Snowflake, Sun } from 'lucide-r
 
 export function TimelineView() {
   const t = useT();
-  const { intake, setIntake, language } = useStore();
+  const { intake, setIntake, language, checkedMilestones, toggleMilestone } = useStore();
 
   const dynamicNext = getNextUpcomingIntake(new Date());
   const selectedType = intake?.type || dynamicNext.type;
   const selectedYear = intake?.year || dynamicNext.year;
-  const [checkedMilestones, setCheckedMilestones] = useState<Record<string, boolean>>({});
+  const milestoneKey = (id: string) => `${selectedType}-${selectedYear}-${id}`;
 
   const deadlines = generateDeadlines({ type: selectedType, year: selectedYear }, language, new Date());
 
@@ -28,10 +27,7 @@ export function TimelineView() {
   };
 
   const handleToggleMilestone = (id: string) => {
-    setCheckedMilestones((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
+    toggleMilestone(milestoneKey(id));
   };
 
   const handleDownloadICS = () => {
@@ -126,7 +122,7 @@ export function TimelineView() {
         {/* Milestones list */}
         <div className="space-y-2">
           {deadlines.map((dl) => {
-            const isChecked = !!checkedMilestones[dl.id];
+            const isChecked = !!checkedMilestones[milestoneKey(dl.id)];
             const isOverdue = dl.status === 'overdue';
 
             return (

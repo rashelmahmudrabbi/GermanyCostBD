@@ -5,7 +5,8 @@ import { useStore } from '@/lib/store';
 import { useT } from '@/lib/i18n';
 import { UserCostItem } from '@/types';
 import { convertToBDT, getEffectiveRate } from '@/lib/budget';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, parseAmountInput } from '@/lib/utils';
+import { useToast } from '@/components/ui/toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,15 +23,18 @@ interface ItemEditSheetProps {
 
 export function ItemEditSheet({ item, open, onOpenChange }: ItemEditSheetProps) {
   const t = useT();
-  const { setEstimate, setActualPaid, toggleArranged, deleteItem, exchangeRate, language } = useStore();
+  const { setEstimate, setActualPaid, toggleArranged, deleteItem, items, setItems, exchangeRate, language } = useStore();
+  const { addToast } = useToast();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
-  const [estimate, setLocalEstimate] = useState<number>(0);
+  const [estimate, setLocalEstimate] = useState<string>('0');
   const [actualPaid, setLocalActualPaid] = useState<string>('');
   const [arranged, setLocalArranged] = useState<boolean>(false);
 
   useEffect(() => {
     if (item) {
-      setLocalEstimate(item.estimate);
+      setLocalEstimate(String(item.estimate));
+      setConfirmingDelete(false);
       setLocalActualPaid(item.actualPaid !== null ? String(item.actualPaid) : '');
       setLocalArranged(item.arranged);
     }
@@ -43,11 +47,11 @@ export function ItemEditSheet({ item, open, onOpenChange }: ItemEditSheetProps) 
     exchangeRate.bankMargin
   );
 
-  const bdtEstimate = convertToBDT(estimate, item.currency, effectiveRate, 0);
+  const bdtEstimate = convertToBDT(parseAmountInput(estimate) ?? 0, item.currency, effectiveRate, 0);
 
   const handleSave = () => {
-    setEstimate(item.id, estimate);
-    setActualPaid(item.id, actualPaid === '' ? null : parseFloat(actualPaid) || 0);
+    setEstimate(item.id, parseAmountInput(estimate) ?? 0);
+    setActualPaid(item.id, actualPaid.trim() === '' ? null : parseAmountInput(actualPaid) ?? 0);
     if (arranged !== item.arranged) {
       toggleArranged(item.id);
     }
@@ -55,8 +59,18 @@ export function ItemEditSheet({ item, open, onOpenChange }: ItemEditSheetProps) 
   };
 
   const handleDelete = () => {
+    if (!confirmingDelete) {
+      setConfirmingDelete(true);
+      return;
+    }
+    const previousItems = items;
     deleteItem(item.id);
     onOpenChange(false);
+    addToast({
+      title: language === 'bn' ? 'আইটেম মুছে ফেলা হয়েছে' : 'Item deleted',
+      variant: 'success',
+      action: { label: t('undo'), onClick: () => setItems(previousItems) },
+    });
   };
 
   return (
@@ -95,9 +109,10 @@ export function ItemEditSheet({ item, open, onOpenChange }: ItemEditSheetProps) 
               </span>
             </div>
             <Input
-              type="number"
+              type="text"
+              inputMode="decimal"
               value={estimate}
-              onChange={(e) => setLocalEstimate(parseFloat(e.target.value) || 0)}
+              onChange={(e) => setLocalEstimate(e.target.value)}
               className="font-mono text-base"
             />
             {item.currency === 'EUR' && (
@@ -111,7 +126,8 @@ export function ItemEditSheet({ item, open, onOpenChange }: ItemEditSheetProps) 
           <div className="space-y-1.5">
             <Label className="text-xs font-medium">{t('actualPaid')} ({item.currency})</Label>
             <Input
-              type="number"
+              type="text"
+              inputMode="decimal"
               value={actualPaid}
               onChange={(e) => setLocalActualPaid(e.target.value)}
               placeholder={language === 'bn' ? 'ঐচ্ছিক: কত টাকা পরিশোধ করেছেন' : 'Optional: actual paid'}
@@ -131,7 +147,9 @@ export function ItemEditSheet({ item, open, onOpenChange }: ItemEditSheetProps) 
           {item.isCustom ? (
             <Button variant="destructive" size="sm" onClick={handleDelete} className="text-xs">
               <Trash2 className="h-4 w-4 mr-1" />
-              {t('deleteItem')}
+              {confirmingDelete
+                ? language === 'bn' ? 'নিশ্চিত মুছবেন?' : 'Confirm delete?'
+                : t('deleteItem')}
             </Button>
           ) : <div />}
 

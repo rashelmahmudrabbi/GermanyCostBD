@@ -10,6 +10,7 @@ import {
   generateICS,
   generateInsights,
   getNextUpcomingIntake,
+  sanitizeItems,
 } from '../budget';
 import {
   formatCurrency,
@@ -19,6 +20,7 @@ import {
   isRetainedFund,
   encodeShareState,
   decodeShareState,
+  parseAmountInput,
 } from '../utils';
 import costsData from '../../data/costs.json';
 import { UserCostItem, BudgetSummary } from '@/types';
@@ -306,6 +308,60 @@ describe('Budget Calculation Engine', () => {
 
     it('returns null for corrupt share payloads', () => {
       expect(decodeShareState('not-a-valid-payload!!!')).toBeNull();
+    });
+  });
+
+  describe('P1 fixes', () => {
+    it('presets never scale fixed fees, custom or arranged items', () => {
+      const items = initializeItems(costsData as any);
+      const custom = { ...items[0], id: 'custom-1', isCustom: true, estimate: 9999 };
+      const arranged = { ...items.find((i) => i.id === 'flight-ticket')!, arranged: true, estimate: 60000 };
+      const input = items.map((i) => (i.id === 'flight-ticket' ? arranged : i)).concat(custom);
+      const adjusted = applyScenario(input, 0.85);
+      expect(adjusted.find((i) => i.id === 'ielts')?.estimate).toBe(31100);
+      expect(adjusted.find((i) => i.id === 'uni-assist-first')?.estimate).toBe(75);
+      expect(adjusted.find((i) => i.id === 'visa-fee')?.estimate).toBe(75);
+      expect(adjusted.find((i) => i.id === 'blocked-account')?.estimate).toBe(11904);
+      expect(adjusted.find((i) => i.id === 'custom-1')?.estimate).toBe(9999);
+      expect(adjusted.find((i) => i.id === 'flight-ticket')?.estimate).toBe(60000);
+      // Flexible items still scale from their default.
+      expect(adjusted.find((i) => i.id === 'ielts-prep')?.estimate).toBe(Math.round(15000 * 0.85));
+    });
+
+    it('marks past milestones overdue even for a future intake', () => {
+      const deadlines = generateDeadlines({ type: 'summer', year: 2027 }, 'en', new Date(2026, 11, 16));
+      const ielts = deadlines.find((d) => d.id === 'ielts-prep');
+      expect(ielts?.status).toBe('overdue');
+      const arrive = deadlines.find((d) => d.id === 'arrive');
+      expect(arrive?.status).toBe('upcoming');
+    });
+
+    it('ICS uses next-day DTEND, deterministic UID and escaping', () => {
+      const sample = [
+        { id: 'ielts-prep', labelBn: 'পরীক্ষা', labelEn: 'IELTS, visa; docs', date: new Date(2026, 4, 15) },
+      ];
+      const ics = generateICS(sample, 'en');
+      expect(ics).toContain('DTSTART;VALUE=DATE:20260515');
+      expect(ics).toContain('DTEND;VALUE=DATE:20260516');
+      expect(ics).toContain('UID:ielts-prep-20260515@germanycostbd-omega.vercel.app');
+      expect(ics).toContain('SUMMARY:IELTS\\, visa\\; docs');
+      expect(generateICS(sample, 'en')).toContain('UID:ielts-prep-20260515@');
+    });
+
+    it('parses Bangla digits and rejects negatives', () => {
+      expect(parseAmountInput('৩১,১০০')).toBe(31100);
+      expect(parseAmountInput('-500')).toBe(0);
+      expect(parseAmountInput('')).toBeNull();
+      expect(parseAmountInput('abc')).toBeNull();
+      expect(parseAmountInput('1,50,000')).toBe(150000);
+    });
+
+    it('sanitizeItems rejects malformed imports', () => {
+      expect(sanitizeItems('nope')).toBeNull();
+      expect(sanitizeItems([])).toBeNull();
+      expect(sanitizeItems([{ id: 'x' }])).toBeNull();
+      const good = sanitizeItems(initializeItems(costsData as any));
+      expect(good?.length).toBe(costsData.items.length);
     });
   });
 });

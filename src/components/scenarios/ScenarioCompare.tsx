@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
 import { useStore } from '@/lib/store';
+import { useToast } from '@/components/ui/toast';
 import { useT } from '@/lib/i18n';
 import { applyScenario, calculateBudget, getEffectiveRate } from '@/lib/budget';
 import { formatCurrency } from '@/lib/utils';
@@ -10,14 +10,17 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import costsData from '@/data/costs.json';
-import { Layers, Plus, Trash2, CheckCircle2, BookmarkPlus, Sparkles } from 'lucide-react';
+import { Layers, Trash2, CheckCircle2, BookmarkPlus, Sparkles } from 'lucide-react';
 
 export function ScenarioCompare() {
   const t = useT();
-  const { items, setItems, exchangeRate, language, scenarios, addScenario, removeScenario } = useStore();
-
-  const [selectedPreset, setSelectedPreset] = useState<'budget' | 'standard' | 'comfortable'>('standard');
-  const [selectedCity, setSelectedCity] = useState<string>('berlin');
+  const {
+    items, setItems, exchangeRate, language, scenarios, addScenario, removeScenario,
+    activePreset, setActivePreset, activeCity, setActiveCity,
+  } = useStore();
+  const { addToast } = useToast();
+  const selectedPreset = activePreset;
+  const selectedCity = activeCity;
 
   const presets = costsData.scenarios as Record<string, any>;
   const cities = costsData.cityAdjustments as Record<string, any>;
@@ -33,14 +36,61 @@ export function ScenarioCompare() {
     const city = cities[cityKey];
     if (!preset) return;
 
-    const newItems = applyScenario(items, preset.multiplier, city);
-    setItems(newItems);
+    const previousItems = items;
+    const previousPreset = activePreset;
+    const previousCity = activeCity;
+    setActivePreset(presetKey as typeof activePreset);
+    setActiveCity(cityKey);
+    setItems(applyScenario(items, preset.multiplier, city));
+    addToast({
+      title:
+        language === 'bn'
+          ? 'প্রিসেট প্রয়োগ হয়েছে (IELTS/ভিসা/uni-assist ফি অপরিবর্তিত)'
+          : 'Preset applied (IELTS/visa/uni-assist fees unchanged)',
+      variant: 'success',
+      action: {
+        label: t('undo'),
+        onClick: () => {
+          setItems(previousItems);
+          setActivePreset(previousPreset);
+          setActiveCity(previousCity);
+        },
+      },
+    });
+  };
+
+  const handleLoadScenario = (sc: (typeof scenarios)[number]) => {
+    const previousItems = items;
+    const previousPreset = activePreset;
+    const previousCity = activeCity;
+    setItems(JSON.parse(JSON.stringify(sc.items)));
+    if (['budget', 'standard', 'comfortable'].includes(sc.preset)) {
+      setActivePreset(sc.preset as typeof activePreset);
+    } else {
+      setActivePreset('custom');
+    }
+    if (cities[sc.city]) setActiveCity(sc.city);
+    addToast({
+      title: language === 'bn' ? `"${sc.name}" সক্রিয় হয়েছে` : `Loaded "${sc.name}"`,
+      variant: 'success',
+      action: {
+        label: t('undo'),
+        onClick: () => {
+          setItems(previousItems);
+          setActivePreset(previousPreset);
+          setActiveCity(previousCity);
+        },
+      },
+    });
   };
 
   const handleSaveCurrentScenario = () => {
     if (scenarios.length >= 3) return;
 
-    const presetName = language === 'bn' ? presets[selectedPreset]?.labelBn : presets[selectedPreset]?.labelEn;
+    const presetName =
+      selectedPreset === 'custom'
+        ? language === 'bn' ? 'কাস্টম' : 'Custom'
+        : language === 'bn' ? presets[selectedPreset]?.labelBn : presets[selectedPreset]?.labelEn;
     const cityName = language === 'bn' ? cities[selectedCity]?.labelBn : cities[selectedCity]?.labelEn;
 
     const newScenario = {
@@ -102,7 +152,6 @@ export function ScenarioCompare() {
                     <button
                       key={key}
                       onClick={() => {
-                        setSelectedPreset(key);
                         handleApplyPresetAndCity(key, selectedCity);
                       }}
                       className={`p-2 rounded-xl text-xs font-medium border text-center transition-all cursor-pointer ${
@@ -129,8 +178,7 @@ export function ScenarioCompare() {
               <Select
                 value={selectedCity}
                 onValueChange={(val) => {
-                  setSelectedCity(val);
-                  handleApplyPresetAndCity(selectedPreset, val);
+                  handleApplyPresetAndCity(selectedPreset === 'custom' ? 'standard' : selectedPreset, val);
                 }}
               >
                 <SelectTrigger className="h-9 bg-background font-medium text-xs">
@@ -222,7 +270,7 @@ export function ScenarioCompare() {
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => setItems(sc.items)}
+                      onClick={() => handleLoadScenario(sc)}
                       className="w-full text-xs h-7.5 gap-1 cursor-pointer"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
