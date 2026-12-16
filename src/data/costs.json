@@ -1,6 +1,6 @@
 {
-  "version": "2.0.0",
-  "lastUpdated": "2026-11-23",
+  "version": "2.1.0",
+  "lastUpdated": "2026-12-16",
   "currency": {
     "base": "EUR",
     "local": "BDT",
@@ -83,7 +83,7 @@
       "labelBn": "Uni-Assist মূল্যায়ন ফি (প্রথম বিশ্ববিদ্যালয়)",
       "labelEn": "Uni-Assist Evaluation Fee (1st University)",
       "currency": "EUR",
-      "min": 75,
+      "min": 0,
       "max": 75,
       "default": 75,
       "type": "fee",
@@ -95,15 +95,15 @@
     {
       "id": "uni-assist-additional",
       "category": "university",
-      "labelBn": "Uni-Assist অতিরিক্ত বিশ্ববিদ্যালয় (৪টি × €30)",
-      "labelEn": "Uni-Assist Additional Universities (4 × €30)",
+      "labelBn": "Uni-Assist অতিরিক্ত বিশ্ববিদ্যালয় (প্রতিটি €30)",
+      "labelEn": "Uni-Assist Additional Universities (€30 each)",
       "currency": "EUR",
-      "min": 120,
-      "max": 120,
+      "min": 0,
+      "max": 570,
       "default": 120,
       "type": "fee",
-      "noteBn": "প্রতিটি অতিরিক্ত বিশ্ববিদ্যালয়ের জন্য €৩০। ৪টির জন্য €১২০।",
-      "noteEn": "€30 per additional university. €120 for 4 universities.",
+      "noteBn": "একই সেমিস্টারে প্রতিটি অতিরিক্ত বিশ্ববিদ্যালয়ের জন্য €৩০। উপরের স্টেপার দিয়ে বিশ্ববিদ্যালয়ের সংখ্যা বদলালে হিসাব নিজে নিজে হবে।",
+      "noteEn": "€30 per additional university in the same semester. Use the university-count stepper above and this updates automatically.",
       "sourceUrl": "https://www.uni-assist.de/en/tools/fee-overview/",
       "lastVerified": "2026-10-20"
     },
@@ -136,6 +136,21 @@
       "noteEn": "Paid on university enrollment. Includes semester public transport ticket (€150–€400).",
       "sourceUrl": "https://www.daad.de/en/study-and-research-in-germany/plan-your-studies/costs-of-education/",
       "lastVerified": "2026-10-20"
+    },
+    {
+      "id": "tuition-fee",
+      "category": "university",
+      "labelBn": "টিউশন ফি (প্রতি সেমিস্টার, যদি থাকে)",
+      "labelEn": "Tuition Fee (per semester, if any)",
+      "currency": "EUR",
+      "min": 0,
+      "max": 1500,
+      "default": 0,
+      "type": "fee",
+      "noteBn": "বেশিরভাগ পাবলিক বিশ্ববিদ্যালয়ে টিউশন ফি €০। Baden-Württemberg রাজ্যে নন-ইইউ শিক্ষার্থীদের প্রতি সেমিস্টারে €১,৫০০; প্রাইভেট বিশ্ববিদ্যালয়ে অনেক বেশি হতে পারে — নিজের বিশ্ববিদ্যালয় অনুযায়ী বসান।",
+      "noteEn": "Most public universities charge €0 tuition. Baden-Württemberg charges non-EU students €1,500/semester; private universities can cost far more — set your own amount.",
+      "sourceUrl": "https://www.study-in-germany.de/en/plan-your-studies/costs/",
+      "lastVerified": "2026-12-16"
     },
     {
       "id": "notarization-postage",
@@ -346,7 +361,38 @@
       "noteEn": "Mandatory German public health insurance (TK/AOK/Barmer) starting after enrollment (~€115/month).",
       "sourceUrl": "https://www.tk.de/en",
       "lastVerified": "2026-10-20"
+    }    ,
+    {
+      "id": "residence-permit",
+      "category": "arrival",
+      "labelBn": "রেসিডেন্স পারমিট ফি (Aufenthaltstitel)",
+      "labelEn": "Residence Permit Fee (Aufenthaltstitel)",
+      "currency": "EUR",
+      "min": 50,
+      "max": 150,
+      "default": 100,
+      "type": "fee",
+      "noteBn": "জার্মানিতে পৌঁছে Ausländerbehörde থেকে রেসিডেন্স পারমিট নেওয়ার ফি, সাধারণত প্রায় €১০০ (শহর ও মেয়াদ অনুযায়ী ভিন্ন হতে পারে)।",
+      "noteEn": "Fee for the residence permit at the Ausländerbehörde after arrival, typically around €100 (varies by city and validity period).",
+      "sourceUrl": "https://www.bamf.de/EN/Themen/MigrationAufenthalt/ZuwandererDrittstaaten/Migrathek/Studierende/studierende-node.html",
+      "lastVerified": "2026-12-16"
+    },
+    {
+      "id": "broadcasting-fee",
+      "category": "arrival",
+      "labelBn": "ব্রডকাস্টিং ফি (Rundfunkbeitrag, মাসিক)",
+      "labelEn": "Broadcasting Fee (Rundfunkbeitrag, monthly)",
+      "currency": "EUR",
+      "min": 0,
+      "max": 55,
+      "default": 18,
+      "type": "fee",
+      "noteBn": "প্রতি বাসার জন্য মাসে €১৮.৩৬ বাধ্যতামূলক রেডিও/টিভি ফি। WG-তে থাকলে বাসার সবার মধ্যে ভাগ হয়; ডর্মে সাধারণত নিজেকেই দিতে হয়।",
+      "noteEn": "Mandatory €18.36/month broadcasting fee per household. In a shared flat (WG) it is split between flatmates; in a dorm you usually pay it yourself.",
+      "sourceUrl": "https://www.rundfunkbeitrag.de/welcome/english/index_ger.html",
+      "lastVerified": "2026-12-16"
     }
+
   ],
   "scenarios": {
     "budget": {

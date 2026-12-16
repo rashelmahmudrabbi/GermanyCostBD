@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { motion, useSpring, useTransform } from 'framer-motion';
+import { motion, useSpring, useTransform, useReducedMotion } from 'framer-motion';
 import { useStore } from '@/lib/store';
 import { useT } from '@/lib/i18n';
 import { calculateBudget, getEffectiveRate, applyScenario } from '@/lib/budget';
@@ -20,16 +20,23 @@ function AnimatedNumber({
   currency: 'BDT' | 'EUR';
   language: 'bn' | 'en';
 }) {
+  const reduceMotion = useReducedMotion();
   // Start at the real value so crawlers/screen readers never see ৳0.
   const spring = useSpring(value, { stiffness: 65, damping: 24 });
   const display = useTransform(spring, (v) => formatCurrency(Math.round(v), currency, language));
   const [displayValue, setDisplayValue] = useState(formatCurrency(value, currency, language));
 
   useEffect(() => {
+    if (reduceMotion) {
+      // No counting animation: jump straight to the value.
+      spring.jump(value);
+      setDisplayValue(formatCurrency(value, currency, language));
+      return;
+    }
     spring.set(value);
     const unsubscribe = display.on('change', (v) => setDisplayValue(v));
     return () => unsubscribe();
-  }, [value, spring, display]);
+  }, [value, spring, display, reduceMotion, currency, language]);
 
   return <span>{displayValue}</span>;
 }
@@ -203,7 +210,7 @@ export function HeroSection() {
             <p className="text-lg font-bold font-mono text-foreground">
               <AnimatedNumber value={budget.sunkSelectedBDT} currency="BDT" language={language} />
             </p>
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {language === 'bn' ? 'অফেরতযোগ্য মূল খরচ' : 'Direct upfront costs'}
             </p>
           </div>
@@ -216,7 +223,7 @@ export function HeroSection() {
             <p className="text-lg font-bold font-mono text-emerald-600 dark:text-emerald-400">
               <AnimatedNumber value={budget.sunkActualBDT} currency="BDT" language={language} />
             </p>
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {language === 'bn' ? 'ইতিমধ্যে পরিশোধিত' : 'Paid out so far'}
             </p>
           </div>
@@ -229,7 +236,7 @@ export function HeroSection() {
             <p className="text-lg font-bold font-mono text-amber-600 dark:text-amber-400">
               <AnimatedNumber value={sunkRemaining} currency="BDT" language={language} />
             </p>
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {language === 'bn' ? 'আরও জোগাড় করতে হবে' : 'Pending to arrange'}
             </p>
           </div>

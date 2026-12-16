@@ -52,7 +52,7 @@ export function StickySummarySidebar() {
                 <Wallet className="h-3.5 w-3.5 text-amber-500" />
                 {t('sunkFundsLabel')}
               </span>
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 ({t('sunkFundsDesc')})
               </span>
             </div>
@@ -72,7 +72,7 @@ export function StickySummarySidebar() {
                 {formatCurrency(budget.retainedSelectedBDT, 'BDT', language)}
               </span>
             </div>
-            <p className="text-[10px] text-muted-foreground leading-relaxed">
+            <p className="text-xs text-muted-foreground leading-relaxed">
               {t('retainedFundsDesc')}
             </p>
           </div>

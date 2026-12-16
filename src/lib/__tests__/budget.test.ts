@@ -11,6 +11,9 @@ import {
   generateInsights,
   getNextUpcomingIntake,
   sanitizeItems,
+  uniAssistFees,
+  applyUniAssistCount,
+  computeSavingsGoal,
 } from '../budget';
 import {
   formatCurrency,
@@ -362,6 +365,80 @@ describe('Budget Calculation Engine', () => {
       expect(sanitizeItems([{ id: 'x' }])).toBeNull();
       const good = sanitizeItems(initializeItems(costsData as any));
       expect(good?.length).toBe(costsData.items.length);
+    });
+  });
+
+  describe('P2 improvements', () => {
+    it('excluded items count in no totals, counts or progress', () => {
+      const items = initializeItems(costsData as any);
+      const cats = costsData.categories as any[];
+      const base = calculateBudget(items, 100, 0, cats);
+      const withExcluded = items.map((i) =>
+        i.id === 'ielts' ? { ...i, excluded: true, arranged: true, actualPaid: 31100 } : i
+      );
+      const summary = calculateBudget(withExcluded, 100, 0, cats);
+      expect(summary.sunkSelectedBDT).toBe(base.sunkSelectedBDT - 31100);
+      expect(summary.sunkMinBDT).toBe(base.sunkMinBDT - 31100);
+      expect(summary.sunkActualBDT).toBe(base.sunkActualBDT);
+      expect(summary.totalCount).toBe(base.totalCount - 1);
+      expect(summary.arrangedCount).toBe(base.arrangedCount);
+      expect(summary.byCategory['preparation'].selectedBDT).toBe(
+        base.byCategory['preparation'].selectedBDT - 31100
+      );
+      // Presets must not scale excluded items either.
+      const scaled = applyScenario(withExcluded, 1.25);
+      expect(scaled.find((i) => i.id === 'ielts-prep')?.estimate).toBe(Math.round(15000 * 1.25));
+      const excludedPrep = withExcluded.map((i) =>
+        i.id === 'ielts-prep' ? { ...i, excluded: true } : i
+      );
+      expect(applyScenario(excludedPrep, 1.25).find((i) => i.id === 'ielts-prep')?.estimate).toBe(15000);
+      // sanitizeItems preserves the flag through import.
+      const roundTrip = sanitizeItems(withExcluded);
+      expect(roundTrip?.find((i) => i.id === 'ielts')?.excluded).toBe(true);
+    });
+
+    it('uni-assist count math preserves defaults and clamps', () => {
+      expect(uniAssistFees(0)).toEqual({ first: 0, additional: 0, total: 0 });
+      expect(uniAssistFees(1)).toEqual({ first: 75, additional: 0, total: 75 });
+      expect(uniAssistFees(5)).toEqual({ first: 75, additional: 120, total: 195 });
+      expect(uniAssistFees(20).total).toBe(75 + 19 * 30);
+      expect(uniAssistFees(99).total).toBe(75 + 19 * 30);
+      const items = initializeItems(costsData as any);
+      const three = applyUniAssistCount(items, 3);
+      expect(three.find((i) => i.id === 'uni-assist-first')?.estimate).toBe(75);
+      expect(three.find((i) => i.id === 'uni-assist-additional')?.estimate).toBe(60);
+      const none = applyUniAssistCount(items, 0);
+      expect(none.find((i) => i.id === 'uni-assist-first')?.estimate).toBe(0);
+      expect(none.find((i) => i.id === 'uni-assist-additional')?.estimate).toBe(0);
+    });
+
+    it('savings-per-month math handles future, past and done', () => {
+      const now = new Date(2026, 11, 16); // 16 Dec 2026
+      const goal = computeSavingsGoal(1000000, 200000, { type: 'summer', year: 2027 }, now);
+      expect(goal.remainingBDT).toBe(800000);
+      expect(goal.monthsLeft).toBe(4); // mid-Dec to 1 Apr, rounded up
+      expect(goal.monthlyBDT).toBe(200000);
+      expect(goal.status).toBe('saving');
+
+      const done = computeSavingsGoal(500000, 500000, { type: 'winter', year: 2027 }, now);
+      expect(done).toEqual({ remainingBDT: 0, monthsLeft: 0, monthlyBDT: 0, status: 'done' });
+
+      const past = computeSavingsGoal(500000, 100000, { type: 'winter', year: 2026 }, now);
+      expect(past.status).toBe('past-intake');
+      expect(past.monthlyBDT).toBe(400000);
+
+      const noIntake = computeSavingsGoal(500000, 0, null, now);
+      expect(noIntake.status).toBe('past-intake');
+      expect(noIntake.remainingBDT).toBe(500000);
+    });
+
+    it('seed includes tuition, residence permit and broadcasting fee', () => {
+      const ids = costsData.items.map((i: any) => i.id);
+      expect(ids).toContain('tuition-fee');
+      expect(ids).toContain('residence-permit');
+      expect(ids).toContain('broadcasting-fee');
+      const tuition = costsData.items.find((i: any) => i.id === 'tuition-fee');
+      expect(tuition?.default).toBe(0);
     });
   });
 });

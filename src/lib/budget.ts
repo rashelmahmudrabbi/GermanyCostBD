@@ -76,7 +76,11 @@ export function calculateBudget(
     };
   }
 
+  let includedCount = 0;
   for (const item of items) {
+    // Excluded items count nowhere: no totals, ranges, actuals or progress.
+    if (item.excluded) continue;
+    includedCount++;
     const minBDT = convertToBDT(item.min, item.currency, rate, bankMarginPercent);
     const maxBDT = convertToBDT(item.max, item.currency, rate, bankMarginPercent);
     const selectedBDT = convertToBDT(item.estimate, item.currency, rate, bankMarginPercent);
@@ -115,7 +119,7 @@ export function calculateBudget(
   // Determine completed steps
   const completedSteps: number[] = [];
   for (const cat of categories) {
-    const catItems = items.filter(i => i.category === cat.id);
+    const catItems = items.filter(i => i.category === cat.id && !i.excluded);
     if (catItems.length > 0 && catItems.every(i => i.arranged)) {
       completedSteps.push(cat.step);
     }
@@ -149,7 +153,7 @@ export function calculateBudget(
 
     byCategory,
     arrangedCount,
-    totalCount: items.length,
+    totalCount: includedCount,
     completedSteps,
   };
 }
@@ -189,6 +193,7 @@ export function sanitizeItems(raw: unknown): UserCostItem[] | null {
       lastVerified: typeof it.lastVerified === 'string' ? it.lastVerified : '',
       isCustom: it.isCustom === true,
       arranged: it.arranged === true,
+      excluded: it.excluded === true,
       estimate: it.estimate,
       actualPaid: isValidAmount(it.actualPaid) ? it.actualPaid : null,
       order: typeof it.order === 'number' && Number.isFinite(it.order) ? it.order : index,
@@ -233,8 +238,8 @@ export function applyScenario(
     if (FIXED_FEE_IDS.has(item.id)) {
       return item;
     }
-    // Custom items and items already arranged keep the user's own number.
-    if (item.isCustom || item.arranged) {
+    // Custom, arranged and excluded items keep the user's own number.
+    if (item.isCustom || item.arranged || item.excluded) {
       return item;
     }
 
@@ -565,4 +570,57 @@ export function generateInsights(
   }
 
   return insights;
+}
+
+/** Uni-assist fees for a given number of universities (same semester). */
+export function uniAssistFees(count: number): { first: number; additional: number; total: number } {
+  const n = Math.max(0, Math.min(20, Math.floor(Number.isFinite(count) ? count : 0)));
+  const first = n >= 1 ? 75 : 0;
+  const additional = n > 1 ? (n - 1) * 30 : 0;
+  return { first, additional, total: first + additional };
+}
+
+/** Set the two uni-assist item estimates from a university count. */
+export function applyUniAssistCount(items: UserCostItem[], count: number): UserCostItem[] {
+  const fees = uniAssistFees(count);
+  return items.map((item) => {
+    if (item.id === 'uni-assist-first') return { ...item, estimate: fees.first };
+    if (item.id === 'uni-assist-additional') return { ...item, estimate: fees.additional };
+    return item;
+  });
+}
+
+export function intakeStartDate(intake: TimelineIntake): Date {
+  // Winter semester begins Oct 1; summer semester begins Apr 1.
+  return new Date(intake.year, intake.type === 'winter' ? 9 : 3, 1);
+}
+
+export interface SavingsGoal {
+  remainingBDT: number;
+  monthsLeft: number;
+  monthlyBDT: number;
+  status: 'saving' | 'done' | 'past-intake';
+}
+
+/** Monthly saving needed to cover the remaining selected total by intake. */
+export function computeSavingsGoal(
+  totalSelectedBDT: number,
+  totalActualBDT: number,
+  intake: TimelineIntake | null,
+  now: Date = new Date()
+): SavingsGoal {
+  const remainingBDT = Math.max(0, totalSelectedBDT - totalActualBDT);
+  if (remainingBDT <= 0) {
+    return { remainingBDT: 0, monthsLeft: 0, monthlyBDT: 0, status: 'done' };
+  }
+  if (!intake) {
+    return { remainingBDT, monthsLeft: 0, monthlyBDT: remainingBDT, status: 'past-intake' };
+  }
+  const start = intakeStartDate(intake);
+  const diffMs = start.getTime() - now.getTime();
+  if (diffMs <= 0) {
+    return { remainingBDT, monthsLeft: 0, monthlyBDT: remainingBDT, status: 'past-intake' };
+  }
+  const monthsLeft = Math.max(1, Math.ceil(diffMs / (30.44 * 24 * 3600 * 1000)));
+  return { remainingBDT, monthsLeft, monthlyBDT: remainingBDT / monthsLeft, status: 'saving' };
 }

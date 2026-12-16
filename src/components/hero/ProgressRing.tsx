@@ -50,7 +50,7 @@ export function ProgressRing({ percent, arranged, total, language, size = 100 }:
         <span className="text-xl font-bold font-mono">
           {language === 'bn' ? toBanglaDigits(String(percent)) : percent}%
         </span>
-        <span className="text-[10px] text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           {language === 'bn' ? `${toBanglaDigits(String(arranged))}/${toBanglaDigits(String(total))}` : `${arranged}/${total}`}
         </span>
       </div>

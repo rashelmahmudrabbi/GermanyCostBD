@@ -23,6 +23,8 @@ export interface CostItem {
 
 export interface UserCostItem extends CostItem {
   arranged: boolean;
+  // Excluded items stay visible but count in no totals/charts/print.
+  excluded?: boolean;
   estimate: number;
   actualPaid: number | null;
   order: number;
@@ -172,6 +174,10 @@ export interface StoreState {
   // Ticked timeline milestones, keyed `${intakeType}-${year}-${milestoneId}`
   checkedMilestones: Record<string, boolean>;
 
+  // Number of universities applied to via uni-assist (0-20).
+  // Drives uni-assist-first (€75) + additional (€30 each) estimates.
+  uniAssistCount: number;
+
   // Actions
   setLanguage: (lang: Language) => void;
   setItems: (items: UserCostItem[]) => void;
@@ -180,6 +186,8 @@ export interface StoreState {
   deleteItem: (id: string) => void;
   reorderItems: (categoryId: string, startIndex: number, endIndex: number) => void;
   toggleArranged: (id: string) => void;
+  toggleExcluded: (id: string) => void;
+  setUniAssistCount: (count: number) => void;
   setEstimate: (id: string, value: number) => void;
   setActualPaid: (id: string, value: number | null) => void;
   setExchangeRate: (rate: Partial<ExchangeRate>) => void;

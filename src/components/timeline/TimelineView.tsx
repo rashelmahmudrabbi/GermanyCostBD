@@ -159,16 +159,16 @@ export function TimelineView() {
 
                 <div className="shrink-0 ml-2">
                   {isChecked ? (
-                    <Badge variant="success" className="text-[10px] gap-1 font-normal">
+                    <Badge variant="success" className="text-xs gap-1 font-normal">
                       <CheckCircle className="h-3 w-3" />
                       <span>{t('completed')}</span>
                     </Badge>
                   ) : isOverdue ? (
-                    <Badge variant="destructive" className="text-[10px] font-normal">
+                    <Badge variant="destructive" className="text-xs font-normal">
                       {t('overdue')}
                     </Badge>
                   ) : (
-                    <Badge variant="outline" className="text-[10px] font-normal text-muted-foreground">
+                    <Badge variant="outline" className="text-xs font-normal text-muted-foreground">
                       {t('upcoming')}
                     </Badge>
                   )}

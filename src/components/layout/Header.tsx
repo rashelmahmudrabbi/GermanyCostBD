@@ -50,6 +50,11 @@ export function Header({ activeTab = 'overview', onTabChange }: HeaderProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Keep the document language in sync for screen readers / translation.
+  useEffect(() => {
+    document.documentElement.lang = language === 'bn' ? 'bn' : 'en';
+  }, [language]);
+
   const effectiveRate = getEffectiveRate(
     exchangeRate.manualOverride ? (exchangeRate.manualRate || exchangeRate.rate) : exchangeRate.rate,
     exchangeRate.bankMargin
@@ -83,10 +88,10 @@ export function Header({ activeTab = 'overview', onTabChange }: HeaderProps) {
               🇩🇪
             </div>
             <div className="flex flex-col">
-              <span className="font-extrabold text-base tracking-tight text-foreground leading-tight">
+              <span className="font-extrabold text-sm sm:text-base tracking-tight text-foreground leading-tight">
                 GermanyCost<span className="text-emerald-600 dark:text-emerald-400">BD</span>
               </span>
-              <span className="text-[10px] text-muted-foreground hidden sm:block leading-none">
+              <span className="text-xs text-muted-foreground hidden sm:block leading-none">
                 {t('appName')}
               </span>
             </div>
@@ -115,16 +120,16 @@ export function Header({ activeTab = 'overview', onTabChange }: HeaderProps) {
           </nav>
 
           {/* Right Controls */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             {/* Single Source of Truth Exchange Rate Chip */}
             <button
               onClick={() => setRateModalOpen(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-800 dark:text-emerald-300 text-xs font-mono font-semibold hover:bg-emerald-500/20 transition-all cursor-pointer"
+              className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-800 dark:text-emerald-300 text-xs font-mono font-semibold hover:bg-emerald-500/20 transition-all cursor-pointer"
               title={t('exchangeRate')}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               <span>€1 = ৳{formatExchangeRate(effectiveRate, language)}</span>
-              <ArrowUpRight className="h-3 w-3 opacity-60" />
+              <ArrowUpRight className="h-3 w-3 opacity-60 hidden sm:block" />
             </button>
 
             {/* Segmented Language Switcher */}

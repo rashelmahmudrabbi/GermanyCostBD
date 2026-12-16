@@ -34,7 +34,7 @@ export function JourneyStepper({ onStepSelect }: JourneyStepperProps) {
   const budget = calculateBudget(items, effectiveRate, 0, costsData.categories as any[]);
 
   const getStepProgress = (categoryId: string) => {
-    const categoryItems = items.filter((i) => i.category === categoryId);
+    const categoryItems = items.filter((i) => i.category === categoryId && !i.excluded);
     if (categoryItems.length === 0) return 0;
     return Math.round((categoryItems.filter((i) => i.arranged).length / categoryItems.length) * 100);
   };
@@ -128,7 +128,7 @@ export function JourneyStepper({ onStepSelect }: JourneyStepperProps) {
                       style={{ width: `${progress}%` }}
                     />
                   </div>
-                  <span className="text-[10px] font-mono text-muted-foreground">
+                  <span className="text-xs font-mono text-muted-foreground">
                     {formatNumber(progress, language)}%
                   </span>
                 </div>

@@ -23,13 +23,14 @@ interface ItemEditSheetProps {
 
 export function ItemEditSheet({ item, open, onOpenChange }: ItemEditSheetProps) {
   const t = useT();
-  const { setEstimate, setActualPaid, toggleArranged, deleteItem, items, setItems, exchangeRate, language } = useStore();
+  const { setEstimate, setActualPaid, toggleArranged, toggleExcluded, deleteItem, items, setItems, exchangeRate, language } = useStore();
   const { addToast } = useToast();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const [estimate, setLocalEstimate] = useState<string>('0');
   const [actualPaid, setLocalActualPaid] = useState<string>('');
   const [arranged, setLocalArranged] = useState<boolean>(false);
+  const [excluded, setLocalExcluded] = useState<boolean>(false);
 
   useEffect(() => {
     if (item) {
@@ -37,6 +38,7 @@ export function ItemEditSheet({ item, open, onOpenChange }: ItemEditSheetProps) 
       setConfirmingDelete(false);
       setLocalActualPaid(item.actualPaid !== null ? String(item.actualPaid) : '');
       setLocalArranged(item.arranged);
+      setLocalExcluded(item.excluded === true);
     }
   }, [item]);
 
@@ -54,6 +56,9 @@ export function ItemEditSheet({ item, open, onOpenChange }: ItemEditSheetProps) 
     setActualPaid(item.id, actualPaid.trim() === '' ? null : parseAmountInput(actualPaid) ?? 0);
     if (arranged !== item.arranged) {
       toggleArranged(item.id);
+    }
+    if (excluded !== (item.excluded === true)) {
+      toggleExcluded(item.id);
     }
     onOpenChange(false);
   };
@@ -97,6 +102,25 @@ export function ItemEditSheet({ item, open, onOpenChange }: ItemEditSheetProps) 
             <Switch
               checked={arranged}
               onCheckedChange={setLocalArranged}
+            />
+          </div>
+
+          {/* Include / exclude toggle */}
+          <div className="flex items-center justify-between p-3 rounded-lg bg-muted/40 border">
+            <div>
+              <Label className="text-sm font-medium">
+                {language === 'bn' ? 'মোট হিসাবে রাখুন' : 'Include in total'}
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                {language === 'bn'
+                  ? 'বন্ধ করলে এই খরচ কোনো মোট বা চার্টে ধরা হবে না।'
+                  : 'When off, this item counts in no totals or charts.'}
+              </p>
+            </div>
+            <Switch
+              checked={!excluded}
+              onCheckedChange={(checked) => setLocalExcluded(!checked)}
+              aria-label={language === 'bn' ? 'মোট হিসাবে রাখুন' : 'Include in total'}
             />
           </div>
 

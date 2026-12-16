@@ -4,9 +4,16 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { UserCostItem, ExchangeRate, Scenario, TimelineIntake, Language, StoreState } from '@/types';
 import costsData from '@/data/costs.json';
-import { initializeItems, generateDeadlines, getNextUpcomingIntake, sanitizeItems, isValidAmount } from '@/lib/budget';
+import { initializeItems, generateDeadlines, getNextUpcomingIntake, sanitizeItems, isValidAmount, applyUniAssistCount } from '@/lib/budget';
 
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
+const DEFAULT_UNI_ASSIST_COUNT = 5;
+
+function sanitizeUniAssistCount(v: unknown): number {
+  return typeof v === 'number' && Number.isFinite(v)
+    ? Math.max(0, Math.min(20, Math.floor(v)))
+    : DEFAULT_UNI_ASSIST_COUNT;
+}
 
 function getDefaultItems(): UserCostItem[] {
   return initializeItems(costsData as any);
@@ -48,6 +55,7 @@ function mergeSeedItems(persisted: UserCostItem[]): UserCostItem[] {
       estimate: untouched ? seedItem.default : existing.estimate,
       actualPaid: existing.actualPaid,
       arranged: existing.arranged,
+      excluded: existing.excluded === true,
       order: existing.order,
     };
   });
@@ -116,6 +124,7 @@ function migrateState(persistedState: any, version: number): any {
     activePreset: persistedState.activePreset || 'standard',
     activeCity: persistedState.activeCity || 'berlin',
     checkedMilestones: persistedState.checkedMilestones || {},
+    uniAssistCount: sanitizeUniAssistCount(persistedState.uniAssistCount),
     intake: persistedState.intake || defaultIntake,
     deadlines: generateDeadlines(persistedState.intake || defaultIntake, persistedState.language || 'bn'),
   };
@@ -138,6 +147,7 @@ export const useStore = create<StoreState>()(
         activePreset: 'standard',
         activeCity: 'berlin',
         checkedMilestones: {},
+        uniAssistCount: DEFAULT_UNI_ASSIST_COUNT,
 
         setLanguage: (language: Language) => {
           set({ language });
@@ -200,6 +210,22 @@ export const useStore = create<StoreState>()(
               item.id === id ? { ...item, arranged: !item.arranged } : item
             ),
           })),
+
+        toggleExcluded: (id: string) =>
+          set((state) => ({
+            items: state.items.map((item) =>
+              item.id === id ? { ...item, excluded: !item.excluded } : item
+            ),
+          })),
+
+        setUniAssistCount: (count: number) =>
+          set((state) => {
+            const uniAssistCount = sanitizeUniAssistCount(count);
+            return {
+              uniAssistCount,
+              items: applyUniAssistCount(state.items, uniAssistCount),
+            };
+          }),
 
         setEstimate: (id: string, value: number) =>
           set((state) => ({
@@ -276,6 +302,7 @@ export const useStore = create<StoreState>()(
             activePreset: 'standard',
             activeCity: 'berlin',
             checkedMilestones: {},
+            uniAssistCount: DEFAULT_UNI_ASSIST_COUNT,
           });
         },
 
@@ -335,6 +362,7 @@ export const useStore = create<StoreState>()(
                 data.checkedMilestones && typeof data.checkedMilestones === 'object'
                   ? data.checkedMilestones
                   : {},
+              uniAssistCount: sanitizeUniAssistCount(data.uniAssistCount),
             });
             return true;
           } catch (e) {
@@ -357,6 +385,7 @@ export const useStore = create<StoreState>()(
               activePreset: state.activePreset,
               activeCity: state.activeCity,
               checkedMilestones: state.checkedMilestones,
+              uniAssistCount: state.uniAssistCount,
             },
             null,
             2
@@ -391,6 +420,7 @@ export const useStore = create<StoreState>()(
         activePreset: state.activePreset,
         activeCity: state.activeCity,
         checkedMilestones: state.checkedMilestones,
+        uniAssistCount: state.uniAssistCount,
       }),
     }
   )

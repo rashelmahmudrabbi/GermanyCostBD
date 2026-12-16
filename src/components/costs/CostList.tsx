@@ -20,6 +20,8 @@ import {
   Clock,
   ChevronDown,
   ChevronUp,
+  Minus,
+  Plus as PlusIcon,
   FileText,
   GraduationCap,
   Building2,
@@ -29,7 +31,7 @@ import {
   LucideIcon,
 } from 'lucide-react';
 import { formatCurrency, formatNumber } from '@/lib/utils';
-import { convertToBDT, getEffectiveRate } from '@/lib/budget';
+import { convertToBDT, getEffectiveRate, uniAssistFees } from '@/lib/budget';
 import costsData from '@/data/costs.json';
 
 type FilterType = 'all' | 'pending' | 'arranged' | 'EUR' | 'BDT';
@@ -45,7 +47,7 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
 
 export function CostList() {
   const t = useT();
-  const { items, activeStep, setActiveStep, language, exchangeRate } = useStore();
+  const { items, activeStep, setActiveStep, language, exchangeRate, uniAssistCount, setUniAssistCount } = useStore();
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [selectedCategoryForAdd, setSelectedCategoryForAdd] = useState<string>('preparation');
   const [mobileEditingItem, setMobileEditingItem] = useState<UserCostItem | null>(null);
@@ -94,8 +96,8 @@ export function CostList() {
         .filter((i) => i.category === cat.id)
         .sort((a, b) => a.order - b.order)
         .filter((item) => {
-          if (statusFilter === 'pending' && item.arranged) return false;
-          if (statusFilter === 'arranged' && !item.arranged) return false;
+          if (statusFilter === 'pending' && (item.arranged || item.excluded)) return false;
+          if (statusFilter === 'arranged' && (!item.arranged || item.excluded)) return false;
           if (statusFilter === 'EUR' && item.currency !== 'EUR') return false;
           if (statusFilter === 'BDT' && item.currency !== 'BDT') return false;
 
@@ -237,16 +239,17 @@ export function CostList() {
         {visibleCategories.map((category) => {
           const categoryItems = filteredItemsByCategory[category.id] || [];
           const allItemsInCat = items.filter((i) => i.category === category.id);
-          const arrangedInCat = allItemsInCat.filter((i) => i.arranged).length;
-          const isCategoryComplete = allItemsInCat.length > 0 && arrangedInCat === allItemsInCat.length;
+          const includedInCat = allItemsInCat.filter((i) => !i.excluded);
+          const arrangedInCat = includedInCat.filter((i) => i.arranged).length;
+          const isCategoryComplete = includedInCat.length > 0 && arrangedInCat === includedInCat.length;
 
           // Header total is always the full category total; a filtered
           // subtotal is shown separately so search/filter never makes
           // the category look cheaper than it is.
-          const categoryTotalBDT = allItemsInCat.reduce((acc, item) => {
+          const categoryTotalBDT = includedInCat.reduce((acc, item) => {
             return acc + convertToBDT(item.estimate, item.currency, effectiveRate, 0);
           }, 0);
-          const filteredTotalBDT = categoryItems.reduce((acc, item) => {
+          const filteredTotalBDT = categoryItems.filter((i) => !i.excluded).reduce((acc, item) => {
             return acc + convertToBDT(item.estimate, item.currency, effectiveRate, 0);
           }, 0);
           const isFiltered = searchQuery.length > 0 || statusFilter !== 'all';
@@ -302,8 +305,8 @@ export function CostList() {
                     className="text-xs px-2 py-0.5 font-mono font-medium"
                   >
                     {language === 'bn'
-                      ? `${formatNumber(arrangedInCat, language)} / ${formatNumber(allItemsInCat.length, language)}`
-                      : `${arrangedInCat} / ${allItemsInCat.length}`}
+                      ? `${formatNumber(arrangedInCat, language)} / ${formatNumber(includedInCat.length, language)}`
+                      : `${arrangedInCat} / ${includedInCat.length}`}
                   </Badge>
 
                   <button
@@ -321,6 +324,43 @@ export function CostList() {
               {/* Items List */}
               {isOpen && (
                 <CardContent id={`category-panel-${category.id}`} className="p-3 sm:p-4 space-y-2.5">
+                  {category.id === 'university' && (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl bg-primary/5 border border-primary/20">
+                      <div className="min-w-0">
+                        <p className="text-xs sm:text-sm font-semibold">
+                          {language === 'bn' ? 'Uni-assist দিয়ে কয়টি বিশ্ববিদ্যালয়ে আবেদন করবেন?' : 'How many universities via uni-assist?'}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {language === 'bn'
+                            ? `প্রথমটি €৭৫, এরপর প্রতিটি €৩০ — মোট ${formatCurrency(uniAssistFees(uniAssistCount).total, 'EUR', language)}`
+                            : `€75 for the first, €30 each additional — total ${formatCurrency(uniAssistFees(uniAssistCount).total, 'EUR', language)}`}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setUniAssistCount(uniAssistCount - 1)}
+                          disabled={uniAssistCount <= 0}
+                          aria-label={language === 'bn' ? 'বিশ্ববিদ্যালয়ের সংখ্যা কমান' : 'Decrease university count'}
+                          className="h-8 w-8 rounded-lg border border-border bg-background flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed hover:bg-muted"
+                        >
+                          <Minus className="h-4 w-4" />
+                        </button>
+                        <span className="w-10 text-center font-mono font-bold text-base" aria-live="polite">
+                          {formatNumber(uniAssistCount, language)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setUniAssistCount(uniAssistCount + 1)}
+                          disabled={uniAssistCount >= 20}
+                          aria-label={language === 'bn' ? 'বিশ্ববিদ্যালয়ের সংখ্যা বাড়ান' : 'Increase university count'}
+                          className="h-8 w-8 rounded-lg border border-border bg-background flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed hover:bg-muted"
+                        >
+                          <PlusIcon className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   {categoryItems.length === 0 ? (
                     <div className="text-center py-6 text-xs text-muted-foreground">
                       {searchQuery || statusFilter !== 'all'

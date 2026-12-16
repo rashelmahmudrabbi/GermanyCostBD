@@ -17,6 +17,8 @@ import { ScenarioCompare } from '@/components/scenarios/ScenarioCompare';
 import { TimelineView } from '@/components/timeline/TimelineView';
 import { SmartInsights } from '@/components/insights/SmartInsights';
 import { ExportShare } from '@/components/export/ExportShare';
+import { SavingsGoal } from '@/components/overview/SavingsGoal';
+import { TrustFaq } from '@/components/overview/TrustFaq';
 import { MiniSummaryBar } from '@/components/costs/MiniSummaryBar';
 import { StickySummarySidebar } from '@/components/layout/StickySummarySidebar';
 import { AlertCircle, BarChart3, CheckSquare, Layers, Calendar } from 'lucide-react';
@@ -53,7 +55,7 @@ export default function HomePage() {
         if (!window.localStorage.getItem(PRE_SHARE_BACKUP_KEY)) {
           window.localStorage.setItem(
             PRE_SHARE_BACKUP_KEY,
-            JSON.stringify({ items: state.items, exchangeRate: state.exchangeRate })
+            JSON.stringify({ items: state.items, exchangeRate: state.exchangeRate, uniAssistCount: state.uniAssistCount })
           );
         }
         setIsSharedMode(true);
@@ -69,9 +71,13 @@ export default function HomePage() {
                   ? sharedItem.actualPaid
                   : it.actualPaid,
               arranged: typeof sharedItem.arranged === 'boolean' ? sharedItem.arranged : it.arranged,
+              excluded: typeof sharedItem.excluded === 'boolean' ? sharedItem.excluded : it.excluded,
             };
           })
         );
+        if (Number.isInteger(decoded.uniAssistCount) && decoded.uniAssistCount >= 0 && decoded.uniAssistCount <= 20) {
+          useStore.setState({ uniAssistCount: decoded.uniAssistCount });
+        }
         if (isValidAmount(decoded.rate) && decoded.rate > 0) {
           state.setExchangeRate({
             rate: decoded.rate,
@@ -92,6 +98,7 @@ export default function HomePage() {
           const parsed = JSON.parse(backup);
           if (Array.isArray(parsed.items)) state.setItems(parsed.items);
           if (parsed.exchangeRate) state.setExchangeRate(parsed.exchangeRate);
+          if (Number.isInteger(parsed.uniAssistCount)) useStore.setState({ uniAssistCount: parsed.uniAssistCount });
         } catch {
           // Corrupt backup: drop it rather than block the planner.
         }
@@ -115,6 +122,7 @@ export default function HomePage() {
         const parsed = JSON.parse(backup);
         if (Array.isArray(parsed.items)) state.setItems(parsed.items);
         if (parsed.exchangeRate) state.setExchangeRate(parsed.exchangeRate);
+        if (Number.isInteger(parsed.uniAssistCount)) useStore.setState({ uniAssistCount: parsed.uniAssistCount });
       } catch {
         // Corrupt backup: drop it rather than block the planner.
       }
@@ -146,8 +154,8 @@ export default function HomePage() {
   ];
 
   // Partition items for print report
-  const sunkItems = items.filter(it => !isRetainedFund(it));
-  const retainedItems = items.filter(it => isRetainedFund(it));
+  const sunkItems = items.filter(it => !it.excluded && !isRetainedFund(it));
+  const retainedItems = items.filter(it => !it.excluded && isRetainedFund(it));
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground antialiased selection:bg-primary/20">
@@ -196,7 +204,7 @@ export default function HomePage() {
             <p className="text-xl font-bold font-mono text-gray-900 mt-0.5">
               {formatCurrency(budget.sunkSelectedBDT, 'BDT', language)}
             </p>
-            <p className="text-[10px] text-gray-500">
+            <p className="text-xs text-gray-500">
               {t('range')}: {formatCurrency(budget.sunkMinBDT, 'BDT', language)} – {formatCurrency(budget.sunkMaxBDT, 'BDT', language)}
             </p>
           </div>
@@ -206,7 +214,7 @@ export default function HomePage() {
             <p className="text-xl font-bold font-mono text-emerald-800 mt-0.5">
               {formatCurrency(budget.retainedSelectedBDT, 'BDT', language)}
             </p>
-            <p className="text-[10px] text-gray-500">{t('retainedFundsDesc')}</p>
+            <p className="text-xs text-gray-500">{t('retainedFundsDesc')}</p>
           </div>
 
           <div>
@@ -214,7 +222,7 @@ export default function HomePage() {
             <p className="text-xl font-bold font-mono text-blue-900 mt-0.5">
               {formatCurrency(budget.totalSelectedBDT, 'BDT', language)}
             </p>
-            <p className="text-[10px] text-gray-500">
+            <p className="text-xs text-gray-500">
               {t('arranged')}: {budget.arrangedCount}/{budget.totalCount} ({Math.round((budget.arrangedCount / budget.totalCount) * 100)}%)
             </p>
           </div>
@@ -244,7 +252,7 @@ export default function HomePage() {
                   <td className="py-1.5 px-2 text-right font-mono font-semibold">
                     {formatCurrency(item.currency === 'BDT' ? item.estimate : item.estimate * effectiveRate, 'BDT', language)}
                   </td>
-                  <td className="py-1.5 px-2 text-center text-[10px]">
+                  <td className="py-1.5 px-2 text-center text-xs">
                     {item.arranged ? (language === 'bn' ? 'সংগৃহীত' : 'Arranged') : (language === 'bn' ? 'অপেক্ষমাণ' : 'Pending')}
                   </td>
                 </tr>
@@ -277,7 +285,7 @@ export default function HomePage() {
                   <td className="py-1.5 px-2 text-right font-mono font-semibold">
                     {formatCurrency(item.currency === 'BDT' ? item.estimate : item.estimate * effectiveRate, 'BDT', language)}
                   </td>
-                  <td className="py-1.5 px-2 text-center text-[10px]">
+                  <td className="py-1.5 px-2 text-center text-xs">
                     {item.arranged ? (language === 'bn' ? 'সংগৃহীত' : 'Arranged') : (language === 'bn' ? 'অপেক্ষমাণ' : 'Pending')}
                   </td>
                 </tr>
@@ -286,7 +294,7 @@ export default function HomePage() {
           </table>
         </div>
 
-        <div className="pt-4 border-t text-[10px] text-gray-500 flex justify-between items-center">
+        <div className="pt-4 border-t text-xs text-gray-500 flex justify-between items-center">
           <span>{t('footerDisclaimer')}</span>
           <span>€1 = ৳{effectiveRate.toFixed(2)}</span>
         </div>
@@ -348,6 +356,7 @@ export default function HomePage() {
                   }}
                 />
                 <SmartInsights />
+                <SavingsGoal />
                 <section className="rounded-2xl border border-border/70 bg-card p-5 space-y-2 text-sm leading-relaxed">
                   <h2 className="text-base font-bold">
                     {language === 'bn' ? 'কীভাবে হিসাব করা হয়' : 'How the estimate works'}
@@ -358,6 +367,7 @@ export default function HomePage() {
                       : 'Costs are split into non-recoverable fees (IELTS, uni-assist, visa fee, flight, etc.) and funds you still own (the €11,904 blocked account and housing deposit), which are released back to you monthly in Germany. Euro amounts convert at the live EUR/BDT rate plus your bank margin. Each item in the checklist shows its source and last-verified date.'}
                   </p>
                 </section>
+                <TrustFaq />
               </div>
               <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-20 self-start">
                 <ExportShare />

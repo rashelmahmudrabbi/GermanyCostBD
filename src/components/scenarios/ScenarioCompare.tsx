@@ -161,7 +161,7 @@ export function ScenarioCompare() {
                       }`}
                     >
                       <p>{language === 'bn' ? p.labelBn : p.labelEn}</p>
-                      <p className="text-[10px] opacity-75 mt-0.5 font-mono">
+                      <p className="text-xs opacity-75 mt-0.5 font-mono">
                         {key === 'budget' ? '-15%' : key === 'standard' ? '1.0x' : '+25%'}
                       </p>
                     </button>
@@ -245,7 +245,7 @@ export function ScenarioCompare() {
                       </div>
 
                       <div className="space-y-1">
-                        <span className="text-[10px] text-muted-foreground block">{t('heroHeadline')}</span>
+                        <span className="text-xs text-muted-foreground block">{t('heroHeadline')}</span>
                         <p className="text-base font-bold font-mono text-foreground">
                           {formatCurrency(scBudget.sunkSelectedBDT, 'BDT', language)}
                         </p>

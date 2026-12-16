@@ -15,6 +15,7 @@ import {
 } from '@/lib/utils';
 import { useToast } from '@/components/ui/toast';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -25,6 +26,8 @@ import {
   Info,
   MoreHorizontal,
   ChevronUp,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 
 interface CostItemCardProps {
@@ -34,7 +37,7 @@ interface CostItemCardProps {
 
 export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
   const t = useT();
-  const { toggleArranged, setEstimate, setActualPaid, deleteItem, items, setItems, exchangeRate, language } = useStore();
+  const { toggleArranged, toggleExcluded, setEstimate, setActualPaid, deleteItem, items, setItems, exchangeRate, language } = useStore();
   const { addToast } = useToast();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -67,9 +70,11 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
       exit={{ opacity: 0, y: -4 }}
       transition={{ duration: 0.15 }}
       className={`border rounded-xl p-3 sm:p-3.5 transition-colors ${
-        item.arranged
-          ? 'bg-emerald-500/5 border-emerald-500/25'
-          : 'bg-card border-border/70 hover:border-border'
+        item.excluded
+          ? 'bg-muted/40 border-border/50 opacity-60'
+          : item.arranged
+            ? 'bg-emerald-500/5 border-emerald-500/25'
+            : 'bg-card border-border/70 hover:border-border'
       }`}
     >
       <div className="flex items-center justify-between gap-3">
@@ -81,7 +86,8 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
               <TooltipTrigger asChild>
                 <div className="flex items-center justify-center p-1 cursor-pointer">
                   <Checkbox
-                    checked={item.arranged}
+                    checked={item.arranged && !item.excluded}
+                    disabled={item.excluded}
                     onCheckedChange={() => toggleArranged(item.id)}
                     aria-label={`${item.labelEn} - ${t('arranged')}`}
                     className="h-4.5 w-4.5 rounded-md"
@@ -99,19 +105,27 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
               <span
                 onClick={() => toggleArranged(item.id)}
                 className={`text-xs sm:text-sm font-medium leading-tight cursor-pointer transition-colors ${
-                  item.arranged
+                  item.excluded
                     ? 'line-through text-muted-foreground'
-                    : 'text-foreground hover:text-primary'
+                    : item.arranged
+                      ? 'line-through text-muted-foreground'
+                      : 'text-foreground hover:text-primary'
                 }`}
               >
                 {language === 'bn' ? item.labelBn : item.labelEn}
               </span>
 
+              {item.excluded && (
+                <Badge variant="secondary" className="text-xs px-1.5 py-0 font-normal shrink-0">
+                  {language === 'bn' ? 'বাদ দেওয়া হয়েছে' : 'Excluded'}
+                </Badge>
+              )}
+
               {/* Show badge ONLY for meaningful types */}
               {isSpecialType && (
                 <Badge
                   variant={item.type === 'refundable' ? 'success' : item.type === 'released-monthly' ? 'info' : 'secondary'}
-                  className="text-[10px] px-1.5 py-0 font-normal shrink-0"
+                  className="text-xs px-1.5 py-0 font-normal shrink-0"
                 >
                   {item.type === 'refundable'
                     ? t('refundable')
@@ -162,11 +176,30 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
               </p>
             )}
             {item.actualPaid !== null && (
-              <p className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400">
+              <p className="text-xs font-mono text-emerald-600 dark:text-emerald-400">
                 {t('actualPaid')}: {formatCurrency(item.actualPaid, item.currency, language)}
               </p>
             )}
           </div>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => toggleExcluded(item.id)}
+            className="h-8 w-8 text-muted-foreground hover:text-foreground"
+            aria-label={
+              item.excluded
+                ? language === 'bn' ? 'হিসাবে আবার যোগ করুন' : 'Include in total again'
+                : language === 'bn' ? 'হিসাব থেকে বাদ দিন' : 'Exclude from total'
+            }
+            title={
+              item.excluded
+                ? language === 'bn' ? 'হিসাবে আবার যোগ করুন' : 'Include in total again'
+                : language === 'bn' ? 'হিসাব থেকে বাদ দিন' : 'Exclude from total'
+            }
+          >
+            {item.excluded ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </Button>
 
           {/* Secondary Action ⋯ Button */}
           <Button
@@ -235,6 +268,25 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
                   placeholder="—"
                 />
               </div>
+            </div>
+
+            {/* Include / exclude toggle */}
+            <div className="flex items-center justify-between gap-3 bg-muted/30 p-2.5 rounded-lg border border-border/40">
+              <div>
+                <p className="text-xs font-semibold text-foreground">
+                  {language === 'bn' ? 'মোট হিসাবে রাখুন' : 'Include in total'}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {language === 'bn'
+                    ? 'বন্ধ করলে এই খরচ কোনো মোট, চার্ট বা প্রিন্টে ধরা হবে না।'
+                    : 'When off, this item counts in no totals, charts or print.'}
+                </p>
+              </div>
+              <Switch
+                checked={!item.excluded}
+                onCheckedChange={() => toggleExcluded(item.id)}
+                aria-label={language === 'bn' ? 'মোট হিসাবে রাখুন' : 'Include in total'}
+              />
             </div>
 
             {/* Custom item delete */}

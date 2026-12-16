@@ -146,7 +146,7 @@ export function ExchangeRateModal({ open, onOpenChange }: ExchangeRateModalProps
               max={5}
               step={0.5}
             />
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {language === 'bn'
                 ? 'বাংলাদেশি ব্যাংকগুলো স্টুডেন্ট ফাইল ও রেমিট্যান্সে সাধারণত ২% মার্জিন হিসাব করে।'
                 : 'Banks in Bangladesh typically charge a 2–3% foreign currency conversion spread.'}
@@ -158,7 +158,7 @@ export function ExchangeRateModal({ open, onOpenChange }: ExchangeRateModalProps
             <div className="flex items-center justify-between">
               <div>
                 <Label className="text-xs font-semibold">{t('manualRate')}</Label>
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {language === 'bn' ? 'নির্দিষ্ট ব্যাংক কোটেশন অনুযায়ী রেট লিখুন' : 'Set your bank exact quote'}
                 </p>
               </div>

@@ -12,7 +12,7 @@ import { Printer, Download, Upload, Share2, RotateCcw, Check, Copy } from 'lucid
 
 export function ExportShare() {
   const t = useT();
-  const { items, setItems, exchangeRate, exportData, importData, resetToDefaults, language } = useStore();
+  const { items, exchangeRate, exportData, importData, resetToDefaults, language, uniAssistCount } = useStore();
   const { addToast } = useToast();
 
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
@@ -84,7 +84,9 @@ export function ExportShare() {
         estimate: i.estimate,
         actualPaid: i.actualPaid,
         arranged: i.arranged,
+        excluded: i.excluded === true,
       })),
+      uniAssistCount,
       rate: exchangeRate.rate,
       margin: exchangeRate.bankMargin,
       createdAt: Date.now(),
@@ -160,7 +162,7 @@ export function ExportShare() {
               <p className="text-xs font-bold text-foreground leading-snug group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                 {t('exportPDF')}
               </p>
-              <p className="text-[10px] text-muted-foreground leading-tight mt-0.5 truncate">
+              <p className="text-xs text-muted-foreground leading-tight mt-0.5 truncate">
                 {language === 'bn' ? 'প্রিন্ট ও রিপোর্ট' : 'Printable PDF'}
               </p>
             </div>
@@ -178,7 +180,7 @@ export function ExportShare() {
               <p className="text-xs font-bold text-foreground leading-snug group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
                 {t('exportJSON')}
               </p>
-              <p className="text-[10px] text-muted-foreground leading-tight mt-0.5 truncate">
+              <p className="text-xs text-muted-foreground leading-tight mt-0.5 truncate">
                 {language === 'bn' ? 'ব্যাকআপ সেভ' : 'Download JSON'}
               </p>
             </div>
@@ -196,7 +198,7 @@ export function ExportShare() {
               <p className="text-xs font-bold text-foreground leading-snug group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
                 {t('importJSON')}
               </p>
-              <p className="text-[10px] text-muted-foreground leading-tight mt-0.5 truncate">
+              <p className="text-xs text-muted-foreground leading-tight mt-0.5 truncate">
                 {language === 'bn' ? 'ফাইল আপলোড' : 'Restore JSON'}
               </p>
             </div>
@@ -221,7 +223,7 @@ export function ExportShare() {
               <p className="text-xs font-bold text-foreground leading-snug group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors">
                 {copied ? t('copied') : t('shareLink')}
               </p>
-              <p className="text-[10px] text-muted-foreground leading-tight mt-0.5 truncate">
+              <p className="text-xs text-muted-foreground leading-tight mt-0.5 truncate">
                 {language === 'bn' ? 'লিংক তৈরি করুন' : 'Read-only link'}
               </p>
             </div>

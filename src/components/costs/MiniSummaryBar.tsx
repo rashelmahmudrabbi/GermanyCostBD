@@ -63,7 +63,7 @@ export function MiniSummaryBar() {
                   <ArrowUp className="h-3.5 w-3.5 text-primary" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[10px] text-muted-foreground leading-tight truncate">
+                  <p className="text-xs text-muted-foreground leading-tight truncate">
                     {t('sunkFundsLabel')}
                   </p>
                   <p className="font-bold font-mono text-sm text-foreground leading-tight">
@@ -77,10 +77,10 @@ export function MiniSummaryBar() {
 
               {/* Arranged Progress */}
               <div className="text-center px-2 shrink-0">
-                <p className="text-[10px] text-muted-foreground leading-tight">{t('arranged')}</p>
+                <p className="text-xs text-muted-foreground leading-tight">{t('arranged')}</p>
                 <p className="font-semibold text-xs text-foreground leading-tight">
                   {countText}
-                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold ml-1">
+                  <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold ml-1">
                     ({percentText})
                   </span>
                 </p>

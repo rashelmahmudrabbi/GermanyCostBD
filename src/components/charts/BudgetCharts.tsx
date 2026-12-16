@@ -46,7 +46,7 @@ export function BudgetCharts({ categories = costsData.categories, onCategorySele
         const value =
           donutScope === 'sunk'
             ? items
-                .filter((i) => i.category === cat.id && !isRetainedFund(i))
+                .filter((i) => i.category === cat.id && !i.excluded && !isRetainedFund(i))
                 .reduce((acc, i) => acc + convertToBDT(i.estimate, i.currency, effectiveRate, 0), 0)
             : budget.byCategory[cat.id]?.selectedBDT || 0;
         return {
@@ -170,13 +170,13 @@ export function BudgetCharts({ categories = costsData.categories, onCategorySele
         {/* Category breakdown highlight summary */}
         <div className="grid grid-cols-2 gap-2 mb-4 p-2.5 rounded-xl bg-muted/30 border border-border/40 text-xs">
           <div>
-            <span className="text-[10px] text-muted-foreground block">{t('heroHeadline')}</span>
+            <span className="text-xs text-muted-foreground block">{t('heroHeadline')}</span>
             <span className="font-bold font-mono text-sm text-foreground">
               {formatCurrency(budget.sunkSelectedBDT, 'BDT', language)}
             </span>
           </div>
           <div>
-            <span className="text-[10px] text-muted-foreground block">{t('retainedFunds')}</span>
+            <span className="text-xs text-muted-foreground block">{t('retainedFunds')}</span>
             <span className="font-bold font-mono text-sm text-emerald-600 dark:text-emerald-400">
               {formatCurrency(budget.retainedSelectedBDT, 'BDT', language)}
             </span>
@@ -230,7 +230,7 @@ export function BudgetCharts({ categories = costsData.categories, onCategorySele
 
               {/* Seamless Center Badge inside Donut Hole */}
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none select-none text-center px-2">
-                <span className="text-[10px] font-medium text-muted-foreground leading-none">
+                <span className="text-xs font-medium text-muted-foreground leading-none">
                   {t('selectedBudget')}
                 </span>
                 <span className="text-sm sm:text-base font-black font-mono text-foreground mt-1 leading-tight tracking-tight">
