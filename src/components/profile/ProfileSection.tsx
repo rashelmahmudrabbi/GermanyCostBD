@@ -209,3 +209,94 @@ export function ProfileCard() {
     </>
   );
 }
+
+export function ProfileBanner() {
+  const { profile, intake, activeCity, language, items } = useStore();
+  const bn = language === 'bn';
+  const [open, setOpen] = useState(false);
+  const hasProfile = !!(profile.name || profile.university || profile.programme || profile.aboutPlan);
+  const cityLabel = cityAdjustments[activeCity] ? (bn ? cityAdjustments[activeCity].labelBn : cityAdjustments[activeCity].labelEn) : activeCity;
+  const intakeLabel = intake
+    ? bn
+      ? `${intake.type === 'winter' ? 'উইন্টার' : 'সামার'} ${intake.year}`
+      : `${intake.type === 'winter' ? 'Winter' : 'Summer'} ${intake.year}`
+    : null;
+  const included = items.filter((i) => !i.excluded);
+  const arranged = included.filter((i) => i.arranged).length;
+  const pct = included.length > 0 ? Math.round((arranged / included.length) * 100) : 0;
+  const initials = (profile.name || '?')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join('') || '?';
+
+  return (
+    <>
+      <section
+        aria-label={bn ? 'আমার প্রোফাইল' : 'My profile'}
+        className="rounded-2xl border border-border/70 bg-gradient-to-r from-primary/10 via-card to-card p-4 sm:p-5 shadow-sm transition-shadow hover:shadow-md"
+      >
+        <div className="flex flex-wrap items-center gap-4">
+          <div
+            aria-hidden="true"
+            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary text-lg font-extrabold text-primary-foreground shadow-sm"
+          >
+            {hasProfile ? initials : <User className="h-6 w-6" />}
+          </div>
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h2 className="text-base sm:text-lg font-bold truncate">
+                {profile.name || (bn ? 'আমার প্রোফাইল' : 'My profile')}
+              </h2>
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary tabular-nums">
+                {bn ? `প্রস্তুতি ${pct}%` : `${pct}% prepared`} · {arranged}/{included.length}
+              </span>
+            </div>
+            {hasProfile ? (
+              <>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs sm:text-sm text-muted-foreground">
+                  {profile.programme && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <GraduationCap className="h-4 w-4 shrink-0" /> {profile.programme}
+                    </span>
+                  )}
+                  {profile.university && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Building2 className="h-4 w-4 shrink-0" /> {profile.university}
+                    </span>
+                  )}
+                  {intakeLabel && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <CalendarDays className="h-4 w-4 shrink-0" /> {intakeLabel}
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin className="h-4 w-4 shrink-0" /> {cityLabel}
+                  </span>
+                </div>
+                {profile.aboutPlan && (
+                  <p className="text-xs sm:text-sm text-muted-foreground whitespace-pre-wrap">{profile.aboutPlan}</p>
+                )}
+              </>
+            ) : (
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                {bn
+                  ? 'নিজের নাম, লক্ষ্য বিশ্ববিদ্যালয়, প্রোগ্রাম আর পরিকল্পনা সেভ করুন — শুধু এই ব্রাউজারেই থাকে, কোনো অ্যাকাউন্ট নেই।'
+                  : 'Save your name, target university, programme and plan — kept only in this browser, no account.'}
+              </p>
+            )}
+            <div className="h-1.5 w-full max-w-md overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+              <div className="h-full rounded-full bg-primary transition-all duration-700" style={{ width: `${pct}%` }} />
+            </div>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => setOpen(true)} className="h-9 shrink-0">
+            <Pencil className="h-3.5 w-3.5 mr-1" />
+            {hasProfile ? (bn ? 'সম্পাদনা' : 'Edit') : (bn ? 'প্রোফাইল তৈরি করুন' : 'Create profile')}
+          </Button>
+        </div>
+      </section>
+      <ProfileDialog open={open} onOpenChange={setOpen} />
+    </>
+  );
+}

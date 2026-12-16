@@ -19,7 +19,7 @@ import { SmartInsights } from '@/components/insights/SmartInsights';
 import { ExportShare } from '@/components/export/ExportShare';
 import { SavingsGoal } from '@/components/overview/SavingsGoal';
 import { TrustFaq } from '@/components/overview/TrustFaq';
-import { ProfileCard } from '@/components/profile/ProfileSection';
+import { ProfileBanner } from '@/components/profile/ProfileSection';
 import { MiniSummaryBar } from '@/components/costs/MiniSummaryBar';
 import { StickySummarySidebar } from '@/components/layout/StickySummarySidebar';
 import { AlertCircle, BarChart3, CheckSquare, Layers, Calendar } from 'lucide-react';
@@ -147,6 +147,21 @@ export default function HomePage() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
+
+  // Keyboard shortcuts: 1-4 switch tabs (ignored while typing)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const tabs = ['overview', 'checklist', 'scenarios', 'timeline'];
+      const idx = ['1', '2', '3', '4'].indexOf(e.key);
+      if (idx >= 0) handleTabChange(tabs[idx]);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const navTabs = [
     { id: 'overview', label: t('navOverview'), icon: BarChart3 },
@@ -361,6 +376,8 @@ export default function HomePage() {
               : 'Full cost breakdown for Bangladeshi students heading to Germany: non-recoverable fees, the €11,904 blocked account, and visa preparation — with live EUR/BDT rates.'}
           </p>
         </div>
+
+        <ProfileBanner />
         {/* Mobile-Only Tab Bar (Desktop uses Header navigation) */}
         <div className="md:hidden flex items-center justify-start overflow-x-auto no-scrollbar gap-1.5 p-1 bg-muted/60 border border-border/60 rounded-xl">
           {navTabs.map((tab) => {
@@ -415,7 +432,6 @@ export default function HomePage() {
                 <TrustFaq />
               </div>
               <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-20 self-start">
-                <ProfileCard />
                 <ExportShare />
               </aside>
             </div>

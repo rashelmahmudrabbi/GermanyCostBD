@@ -29,6 +29,16 @@ export function SavingsGoal() {
   );
 
   const bn = language === 'bn';
+  const [monthlyPlan, setMonthlyPlan] = useState<number | null>(null);
+  const planAmount = monthlyPlan ?? Math.max(5000, Math.round(goal.monthlyBDT / 5000) * 5000);
+  const monthsNeeded = planAmount > 0 && goal.remainingBDT > 0 ? Math.ceil(goal.remainingBDT / planAmount) : 0;
+  const finishDate = now && monthsNeeded > 0
+    ? new Date(now.getFullYear(), now.getMonth() + monthsNeeded, 1)
+    : null;
+  const finishLabel = finishDate
+    ? finishDate.toLocaleDateString(bn ? 'bn-BD' : 'en-GB', { month: 'long', year: 'numeric' })
+    : '';
+  const onTrack = goal.status === 'saving' && monthsNeeded <= goal.monthsLeft;
   const intakeLabel = intake
     ? bn
       ? `${intake.type === 'winter' ? 'উইন্টার' : 'সামার'} ${formatNumber(intake.year, language)}`
@@ -89,6 +99,41 @@ export function SavingsGoal() {
               </p>
             </div>
           </div>
+          {goal.remainingBDT > 0 && (
+            <div className="rounded-xl border border-border/60 bg-muted/30 p-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                <label htmlFor="savings-slider" className="font-medium">
+                  {bn ? 'আমি প্রতি মাসে জমাতে পারি' : 'I can save per month'}
+                </label>
+                <span className="font-bold tabular-nums text-primary">
+                  {formatCurrency(planAmount, 'BDT', language)}
+                </span>
+              </div>
+              <input
+                id="savings-slider"
+                type="range"
+                min={5000}
+                max={300000}
+                step={5000}
+                value={Math.min(300000, planAmount)}
+                onChange={(e) => setMonthlyPlan(Number(e.target.value))}
+                className="w-full accent-[var(--primary)] cursor-pointer"
+                aria-label={bn ? 'মাসিক সঞ্চয়ের পরিমাণ' : 'Monthly saving amount'}
+              />
+              <p className="text-xs text-muted-foreground" aria-live="polite">
+                {bn
+                  ? `এই হারে ${formatNumber(monthsNeeded, language)} মাসে (${finishLabel}) পুরো টাকা জোগাড় হবে`
+                  : `At this rate you will have the full amount in ${monthsNeeded} months (${finishLabel})`}
+                {goal.status === 'saving' && (
+                  <span className={onTrack ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-amber-600 dark:text-amber-400 font-semibold'}>
+                    {onTrack
+                      ? bn ? ' — ইনটেকের আগেই হয়ে যাবে ✓' : ' — ready before intake ✓'
+                      : bn ? ' — ইনটেকের জন্য আরও বাড়াতে হবে' : ' — increase it to be ready by intake'}
+                  </span>
+                )}
+              </p>
+            </div>
+          )}
           <p className="text-xs text-muted-foreground">
             {goal.status === 'saving'
               ? bn

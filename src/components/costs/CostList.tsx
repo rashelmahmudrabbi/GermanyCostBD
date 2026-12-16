@@ -55,6 +55,7 @@ export function CostList() {
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<FilterType>('all');
+  const [sortMode, setSortMode] = useState<'default' | 'amount-desc' | 'amount-asc' | 'name'>('default');
 
   // Accordion open/close state: every category starts open, and the
   // first click on a header closes it (explicit boolean per category).
@@ -112,11 +113,17 @@ export function CostList() {
           return true;
         });
 
+      if (sortMode === 'amount-desc' || sortMode === 'amount-asc') {
+        const bdt = (i: UserCostItem) => convertToBDT(i.actualPaid ?? i.estimate, i.currency, effectiveRate);
+        catItems.sort((a, b) => (sortMode === 'amount-desc' ? bdt(b) - bdt(a) : bdt(a) - bdt(b)));
+      } else if (sortMode === 'name') {
+        catItems.sort((a, b) => (language === 'bn' ? a.labelBn : a.labelEn).localeCompare(language === 'bn' ? b.labelBn : b.labelEn));
+      }
       map[cat.id] = catItems;
     }
 
     return map;
-  }, [items, categories, searchQuery, statusFilter]);
+  }, [items, categories, searchQuery, statusFilter, sortMode, effectiveRate, language]);
 
   return (
     <section className="space-y-4" id="cost-list">
@@ -222,10 +229,39 @@ export function CostList() {
             {t('filterBDT')}
           </button>
 
+          <span className="ml-auto flex items-center gap-1.5 shrink-0">
+            <label className="text-muted-foreground font-medium" htmlFor="cost-sort">
+              {language === 'bn' ? 'সাজান:' : 'Sort:'}
+            </label>
+            <select
+              id="cost-sort"
+              value={sortMode}
+              onChange={(e) => setSortMode(e.target.value as typeof sortMode)}
+              className="h-7 rounded-lg border border-border/70 bg-muted/50 px-1.5 text-xs font-medium cursor-pointer"
+            >
+              <option value="default">{language === 'bn' ? 'ডিফল্ট' : 'Default'}</option>
+              <option value="amount-desc">{language === 'bn' ? 'বেশি খরচ আগে' : 'Highest first'}</option>
+              <option value="amount-asc">{language === 'bn' ? 'কম খরচ আগে' : 'Lowest first'}</option>
+              <option value="name">{language === 'bn' ? 'নাম অনুযায়ী' : 'By name'}</option>
+            </select>
+            <button
+              onClick={() => setOpenCategories(Object.fromEntries(categories.map((c) => [c.id, true])))}
+              className="px-2 py-1 rounded-lg bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground font-medium cursor-pointer"
+            >
+              {language === 'bn' ? 'সব খুলুন' : 'Expand all'}
+            </button>
+            <button
+              onClick={() => setOpenCategories(Object.fromEntries(categories.map((c) => [c.id, false])))}
+              className="px-2 py-1 rounded-lg bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground font-medium cursor-pointer"
+            >
+              {language === 'bn' ? 'সব বন্ধ' : 'Collapse all'}
+            </button>
+          </span>
+
           {activeStep !== null && (
             <button
               onClick={() => setActiveStep(null)}
-              className="ml-auto px-2 py-1 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 text-xs font-medium flex items-center gap-1 shrink-0 cursor-pointer"
+              className="px-2 py-1 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 text-xs font-medium flex items-center gap-1 shrink-0 cursor-pointer"
             >
               <span>{language === 'bn' ? 'ধাপ ফিল্টার বাতিল' : 'Clear step filter'}</span>
               <X className="h-3 w-3" />
