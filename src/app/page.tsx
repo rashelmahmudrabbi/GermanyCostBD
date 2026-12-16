@@ -19,6 +19,7 @@ import { SmartInsights } from '@/components/insights/SmartInsights';
 import { ExportShare } from '@/components/export/ExportShare';
 import { SavingsGoal } from '@/components/overview/SavingsGoal';
 import { TrustFaq } from '@/components/overview/TrustFaq';
+import { ProfileCard } from '@/components/profile/ProfileSection';
 import { MiniSummaryBar } from '@/components/costs/MiniSummaryBar';
 import { StickySummarySidebar } from '@/components/layout/StickySummarySidebar';
 import { AlertCircle, BarChart3, CheckSquare, Layers, Calendar } from 'lucide-react';
@@ -31,7 +32,7 @@ function isValidAmount(value: unknown): value is number {
 
 export default function HomePage() {
   const t = useT();
-  const { items, exchangeRate, language } = useStore();
+  const { items, exchangeRate, language, profile, intake, activeCity } = useStore();
   const [activeTab, setActiveTab] = useState<'overview' | 'checklist' | 'scenarios' | 'timeline'>('overview');
   const [isSharedMode, setIsSharedMode] = useState(false);
   const [printDate, setPrintDate] = useState<string>('');
@@ -72,6 +73,7 @@ export default function HomePage() {
                   : it.actualPaid,
               arranged: typeof sharedItem.arranged === 'boolean' ? sharedItem.arranged : it.arranged,
               excluded: typeof sharedItem.excluded === 'boolean' ? sharedItem.excluded : it.excluded,
+              userNote: typeof sharedItem.userNote === 'string' ? sharedItem.userNote.slice(0, 500) : undefined,
             };
           })
         );
@@ -195,6 +197,22 @@ export default function HomePage() {
           <p className="text-xs text-gray-500 mt-0.5">
             {language === 'bn' ? 'তৈরির তারিখ' : 'Generated'}: {printDate}
           </p>
+          {(profile.name || profile.university || profile.programme || profile.aboutPlan) && (
+            <div className="mt-2 text-xs text-gray-700 space-y-0.5">
+              {profile.name && <p className="font-bold text-sm text-gray-900">{profile.name}</p>}
+              {(profile.university || profile.programme) && (
+                <p>{[profile.university, profile.programme].filter(Boolean).join(' — ')}</p>
+              )}
+              <p>
+                {intake && `${language === 'bn' ? (intake.type === 'winter' ? 'উইন্টার' : 'সামার') : intake.type === 'winter' ? 'Winter' : 'Summer'} ${intake.year}`}
+                {intake && activeCity ? ' · ' : ''}
+                {activeCity && (costsData.cityAdjustments as any)[activeCity]
+                  ? (language === 'bn' ? (costsData.cityAdjustments as any)[activeCity].labelBn : (costsData.cityAdjustments as any)[activeCity].labelEn)
+                  : activeCity}
+              </p>
+              {profile.aboutPlan && <p className="whitespace-pre-wrap">{profile.aboutPlan}</p>}
+            </div>
+          )}
         </div>
 
         {/* 2-Group Summary Cards in Print */}
@@ -246,7 +264,14 @@ export default function HomePage() {
             <tbody>
               {sunkItems.map((item) => (
                 <tr key={item.id} className="border-b border-gray-200">
-                  <td className="py-1.5 px-2 font-medium">{language === 'bn' ? item.labelBn : item.labelEn}</td>
+                  <td className="py-1.5 px-2 font-medium">
+                    {language === 'bn' ? item.labelBn : item.labelEn}
+                    {item.userNote?.trim() && (
+                      <span className="block font-normal text-gray-500 whitespace-pre-wrap">
+                        {language === 'bn' ? 'আমার নোট: ' : 'My note: '}{item.userNote}
+                      </span>
+                    )}
+                  </td>
                   <td className="py-1.5 px-2 text-gray-600 capitalize">{item.category}</td>
                   <td className="py-1.5 px-2 text-right font-mono">{formatCurrency(item.estimate, item.currency, language)}</td>
                   <td className="py-1.5 px-2 text-right font-mono font-semibold">
@@ -279,7 +304,14 @@ export default function HomePage() {
             <tbody>
               {retainedItems.map((item) => (
                 <tr key={item.id} className="border-b border-gray-200">
-                  <td className="py-1.5 px-2 font-medium">{language === 'bn' ? item.labelBn : item.labelEn}</td>
+                  <td className="py-1.5 px-2 font-medium">
+                    {language === 'bn' ? item.labelBn : item.labelEn}
+                    {item.userNote?.trim() && (
+                      <span className="block font-normal text-gray-500 whitespace-pre-wrap">
+                        {language === 'bn' ? 'আমার নোট: ' : 'My note: '}{item.userNote}
+                      </span>
+                    )}
+                  </td>
                   <td className="py-1.5 px-2 text-gray-600 capitalize">{item.category}</td>
                   <td className="py-1.5 px-2 text-right font-mono">{formatCurrency(item.estimate, item.currency, language)}</td>
                   <td className="py-1.5 px-2 text-right font-mono font-semibold">
@@ -370,6 +402,7 @@ export default function HomePage() {
                 <TrustFaq />
               </div>
               <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-20 self-start">
+                <ProfileCard />
                 <ExportShare />
               </aside>
             </div>

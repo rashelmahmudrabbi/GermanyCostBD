@@ -22,6 +22,9 @@ export function BudgetCharts({ categories = costsData.categories, onCategorySele
   // 'sunk' excludes the blocked account/deposit so smaller categories
   // stay readable instead of being dwarfed by retained funds.
   const [donutScope, setDonutScope] = useState<'all' | 'sunk'>('sunk');
+  // While a slice tooltip is showing, fade the center total out so the
+  // tooltip never overlaps readable text in the donut hole.
+  const [donutHovered, setDonutHovered] = useState(false);
 
   const effectiveRate = getEffectiveRate(
     exchangeRate.manualOverride ? (exchangeRate.manualRate || exchangeRate.rate) : exchangeRate.rate,
@@ -96,7 +99,7 @@ export function BudgetCharts({ categories = costsData.categories, onCategorySele
       const percent =
         donutTotal > 0 ? Math.round((data.value / donutTotal) * 100) : 0;
       return (
-        <div className="bg-popover/95 backdrop-blur-md border border-border px-3 py-2 rounded-xl shadow-lg text-xs pointer-events-none z-50 animate-in fade-in-50">
+        <div className="bg-popover border border-border px-3 py-2 rounded-xl shadow-lg text-xs pointer-events-none z-50 animate-in fade-in-50">
           <div className="flex items-center gap-1.5 font-semibold text-foreground mb-0.5">
             <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: data.color }} />
             <span>{data.name}</span>
@@ -213,6 +216,8 @@ export function BudgetCharts({ categories = costsData.categories, onCategorySele
                     paddingAngle={3}
                     dataKey="value"
                     onClick={handlePieClick}
+                    onMouseEnter={() => setDonutHovered(true)}
+                    onMouseLeave={() => setDonutHovered(false)}
                     cursor="pointer"
                   >
                     {donutData.map((entry, index) => (
@@ -224,12 +229,16 @@ export function BudgetCharts({ categories = costsData.categories, onCategorySele
                       />
                     ))}
                   </Pie>
-                  <RechartsTooltip content={<CustomDonutTooltip />} />
+                  <RechartsTooltip
+                    content={<CustomDonutTooltip />}
+                    offset={16}
+                    wrapperStyle={{ zIndex: 50, outline: 'none' }}
+                  />
                 </PieChart>
               </ResponsiveContainer>
 
               {/* Seamless Center Badge inside Donut Hole */}
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none select-none text-center px-2">
+              <div className={`absolute inset-0 flex flex-col items-center justify-center pointer-events-none select-none text-center px-2 transition-opacity duration-150 ${donutHovered ? 'opacity-0' : 'opacity-100'}`}>
                 <span className="text-xs font-medium text-muted-foreground leading-none">
                   {t('selectedBudget')}
                 </span>

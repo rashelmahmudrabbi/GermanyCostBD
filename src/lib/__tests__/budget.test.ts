@@ -14,6 +14,9 @@ import {
   uniAssistFees,
   applyUniAssistCount,
   computeSavingsGoal,
+  sanitizeUserNote,
+  sanitizeProfile,
+  EMPTY_PROFILE,
 } from '../budget';
 import {
   formatCurrency,
@@ -430,6 +433,36 @@ describe('Budget Calculation Engine', () => {
       const noIntake = computeSavingsGoal(500000, 0, null, now);
       expect(noIntake.status).toBe('past-intake');
       expect(noIntake.remainingBDT).toBe(500000);
+    });
+
+    it('user notes sanitize, cap at 500 and round-trip through sanitizeItems', () => {
+      expect(sanitizeUserNote('paid via student file')).toBe('paid via student file');
+      expect(sanitizeUserNote('')).toBeUndefined();
+      expect(sanitizeUserNote(42)).toBeUndefined();
+      expect(sanitizeUserNote('x'.repeat(600))).toHaveLength(500);
+      const items = initializeItems(costsData as any).map((i) =>
+        i.id === 'pocket-money' ? { ...i, userNote: 'cash for first month' } : i
+      );
+      const roundTrip = sanitizeItems(items);
+      expect(roundTrip?.find((i) => i.id === 'pocket-money')?.userNote).toBe('cash for first month');
+      expect(roundTrip?.find((i) => i.id === 'ielts')?.userNote).toBeUndefined();
+    });
+
+    it('profile sanitizes with caps and safe defaults', () => {
+      expect(sanitizeProfile(null)).toEqual(EMPTY_PROFILE);
+      expect(sanitizeProfile('nope')).toEqual(EMPTY_PROFILE);
+      const p = sanitizeProfile({
+        name: 'Rashel',
+        university: 'TU Dortmund',
+        programme: 123,
+        aboutPlan: 'y'.repeat(1500),
+        extra: 'dropped',
+      });
+      expect(p.name).toBe('Rashel');
+      expect(p.university).toBe('TU Dortmund');
+      expect(p.programme).toBe('');
+      expect(p.aboutPlan).toHaveLength(1000);
+      expect(sanitizeProfile({ name: 'n'.repeat(200) }).name).toHaveLength(80);
     });
 
     it('seed includes tuition, residence permit and broadcasting fee', () => {

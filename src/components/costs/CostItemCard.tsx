@@ -24,10 +24,11 @@ import {
   ExternalLink,
   Trash2,
   Info,
-  MoreHorizontal,
-  ChevronUp,
+  ChevronDown,
   Eye,
   EyeOff,
+  StickyNote,
+  Check,
 } from 'lucide-react';
 
 interface CostItemCardProps {
@@ -37,7 +38,7 @@ interface CostItemCardProps {
 
 export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
   const t = useT();
-  const { toggleArranged, toggleExcluded, setEstimate, setActualPaid, deleteItem, items, setItems, exchangeRate, language } = useStore();
+  const { toggleArranged, toggleExcluded, setEstimate, setActualPaid, setUserNote, deleteItem, items, setItems, exchangeRate, language } = useStore();
   const { addToast } = useToast();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -114,6 +115,16 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
               >
                 {language === 'bn' ? item.labelBn : item.labelEn}
               </span>
+
+              {item.userNote?.trim() && (
+                <span
+                  className="inline-flex items-center gap-0.5 text-xs text-primary shrink-0"
+                  title={language === 'bn' ? 'আমার নোট আছে' : 'Has my note'}
+                  aria-label={language === 'bn' ? 'আমার নোট আছে' : 'Has my note'}
+                >
+                  <StickyNote className="h-3.5 w-3.5" />
+                </span>
+              )}
 
               {item.excluded && (
                 <Badge variant="secondary" className="text-xs px-1.5 py-0 font-normal shrink-0">
@@ -201,7 +212,7 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
             {item.excluded ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </Button>
 
-          {/* Secondary Action ⋯ Button */}
+          {/* Expand/collapse chevron: clearly opens the detail section */}
           <Button
             variant="ghost"
             size="icon"
@@ -213,9 +224,19 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
               }
             }}
             className="h-8 w-8 text-muted-foreground hover:text-foreground"
-            aria-label="More actions"
+            aria-expanded={expanded}
+            aria-label={
+              expanded
+                ? language === 'bn' ? 'বিস্তারিত বন্ধ করুন' : 'Collapse details'
+                : language === 'bn' ? 'বিস্তারিত খুলুন' : 'Expand details'
+            }
+            title={
+              expanded
+                ? language === 'bn' ? 'বিস্তারিত বন্ধ করুন' : 'Collapse details'
+                : language === 'bn' ? 'বিস্তারিত খুলুন' : 'Expand details'
+            }
           >
-            {expanded ? <ChevronUp className="h-4 w-4" /> : <MoreHorizontal className="h-4 w-4" />}
+            <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
           </Button>
         </div>
       </div>
@@ -268,6 +289,34 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
                   placeholder="—"
                 />
               </div>
+            </div>
+
+            {/* Personal note: the visitor's own expense description */}
+            <div className="bg-muted/30 p-2.5 rounded-lg border border-border/40">
+              <div className="flex items-center justify-between mb-1">
+                <label htmlFor={`user-note-${item.id}`} className="text-[11px] font-semibold text-foreground">
+                  {language === 'bn' ? 'আমার নোট' : 'My note'}
+                </label>
+                {item.userNote?.trim() && (
+                  <span className="inline-flex items-center gap-0.5 text-[11px] text-emerald-600 dark:text-emerald-400">
+                    <Check className="h-3 w-3" />
+                    {language === 'bn' ? 'সেভ হয়েছে' : 'Saved'}
+                  </span>
+                )}
+              </div>
+              <textarea
+                id={`user-note-${item.id}`}
+                value={item.userNote ?? ''}
+                maxLength={500}
+                rows={2}
+                onChange={(e) => setUserNote(item.id, e.target.value)}
+                placeholder={
+                  language === 'bn'
+                    ? 'নিজের মতো করে লিখুন — যেমন: ৫ জানুয়ারি স্টুডেন্ট ফাইল দিয়ে পেমেন্ট করেছি, রসিদ Drive-এ আছে'
+                    : 'Write it your way — e.g. paid via student file on 5 Jan, receipt in Drive'
+                }
+                className="w-full rounded-md border border-input bg-background px-2.5 py-2 text-xs leading-relaxed placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y"
+              />
             </div>
 
             {/* Include / exclude toggle */}

@@ -85,6 +85,7 @@ export function ExportShare() {
         actualPaid: i.actualPaid,
         arranged: i.arranged,
         excluded: i.excluded === true,
+        ...(i.userNote?.trim() ? { userNote: i.userNote.slice(0, 500) } : {}),
       })),
       uniAssistCount,
       rate: exchangeRate.rate,

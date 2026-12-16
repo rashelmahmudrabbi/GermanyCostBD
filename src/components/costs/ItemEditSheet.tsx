@@ -23,7 +23,7 @@ interface ItemEditSheetProps {
 
 export function ItemEditSheet({ item, open, onOpenChange }: ItemEditSheetProps) {
   const t = useT();
-  const { setEstimate, setActualPaid, toggleArranged, toggleExcluded, deleteItem, items, setItems, exchangeRate, language } = useStore();
+  const { setEstimate, setActualPaid, setUserNote, toggleArranged, toggleExcluded, deleteItem, items, setItems, exchangeRate, language } = useStore();
   const { addToast } = useToast();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
@@ -31,6 +31,7 @@ export function ItemEditSheet({ item, open, onOpenChange }: ItemEditSheetProps) 
   const [actualPaid, setLocalActualPaid] = useState<string>('');
   const [arranged, setLocalArranged] = useState<boolean>(false);
   const [excluded, setLocalExcluded] = useState<boolean>(false);
+  const [userNote, setLocalUserNote] = useState<string>('');
 
   useEffect(() => {
     if (item) {
@@ -39,6 +40,7 @@ export function ItemEditSheet({ item, open, onOpenChange }: ItemEditSheetProps) 
       setLocalActualPaid(item.actualPaid !== null ? String(item.actualPaid) : '');
       setLocalArranged(item.arranged);
       setLocalExcluded(item.excluded === true);
+      setLocalUserNote(item.userNote ?? '');
     }
   }, [item]);
 
@@ -60,6 +62,7 @@ export function ItemEditSheet({ item, open, onOpenChange }: ItemEditSheetProps) 
     if (excluded !== (item.excluded === true)) {
       toggleExcluded(item.id);
     }
+    setUserNote(item.id, userNote);
     onOpenChange(false);
   };
 
@@ -156,6 +159,26 @@ export function ItemEditSheet({ item, open, onOpenChange }: ItemEditSheetProps) 
               onChange={(e) => setLocalActualPaid(e.target.value)}
               placeholder={language === 'bn' ? 'ঐচ্ছিক: কত টাকা পরিশোধ করেছেন' : 'Optional: actual paid'}
               className="font-mono text-base"
+            />
+          </div>
+
+          {/* Personal note */}
+          <div className="space-y-1.5">
+            <Label htmlFor="sheet-user-note" className="text-xs font-medium">
+              {language === 'bn' ? 'আমার নোট' : 'My note'}
+            </Label>
+            <textarea
+              id="sheet-user-note"
+              value={userNote}
+              maxLength={500}
+              rows={3}
+              onChange={(e) => setLocalUserNote(e.target.value)}
+              placeholder={
+                language === 'bn'
+                  ? 'নিজের মতো করে লিখুন — যেমন: ৫ জানুয়ারি স্টুডেন্ট ফাইল দিয়ে পেমেন্ট করেছি, রসিদ Drive-এ আছে'
+                  : 'Write it your way — e.g. paid via student file on 5 Jan, receipt in Drive'
+              }
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm leading-relaxed placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y"
             />
           </div>
 

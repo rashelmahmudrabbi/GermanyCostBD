@@ -5,11 +5,12 @@ import { useStore } from '@/lib/store';
 import { useT } from '@/lib/i18n';
 import { Button } from '@/components/ui/button';
 import { useTheme } from 'next-themes';
-import { Moon, Sun, Layers, Calendar, CheckSquare, BarChart3, Menu, X, ArrowUpRight } from 'lucide-react';
+import { Moon, Sun, Layers, Calendar, CheckSquare, BarChart3, Menu, X, ArrowUpRight, User } from 'lucide-react';
 import Link from 'next/link';
 import { formatExchangeRate } from '@/lib/utils';
 import { getEffectiveRate } from '@/lib/budget';
 import { ExchangeRateModal } from '@/components/exchange/ExchangeRateModal';
+import { ProfileDialog } from '@/components/profile/ProfileSection';
 
 interface HeaderProps {
   activeTab?: string;
@@ -18,10 +19,11 @@ interface HeaderProps {
 
 export function Header({ activeTab = 'overview', onTabChange }: HeaderProps) {
   const t = useT();
-  const { language, setLanguage, exchangeRate, setExchangeRate } = useStore();
+  const { language, setLanguage, exchangeRate, setExchangeRate, profile } = useStore();
   const { theme, setTheme } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [rateModalOpen, setRateModalOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   // Refresh the EUR/BDT rate on load so totals never sit on a stale
   // persisted/fallback rate. A manual override still wins for display;
@@ -168,6 +170,21 @@ export function Header({ activeTab = 'overview', onTabChange }: HeaderProps) {
               <Moon className="absolute h-3.5 w-3.5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100 text-primary" />
             </Button>
 
+            {/* Profile */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setProfileOpen(true)}
+              className="h-8 border-border/80 px-2 gap-1.5"
+              aria-label={language === 'bn' ? 'আমার প্রোফাইল' : 'My profile'}
+              title={language === 'bn' ? 'আমার প্রোফাইল' : 'My profile'}
+            >
+              <User className="h-3.5 w-3.5" />
+              {profile.name && (
+                <span className="hidden sm:inline max-w-[90px] truncate text-xs font-medium">{profile.name}</span>
+              )}
+            </Button>
+
             {/* Mobile Hamburger Menu */}
             <Button
               variant="ghost"
@@ -210,6 +227,7 @@ export function Header({ activeTab = 'overview', onTabChange }: HeaderProps) {
 
       {/* Global Rate Configurator Dialog */}
       <ExchangeRateModal open={rateModalOpen} onOpenChange={setRateModalOpen} />
+      <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />
     </>
   );
 }

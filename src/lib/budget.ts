@@ -1,4 +1,4 @@
-import { UserCostItem, BudgetSummary, CostItem, CostsData, TimelineIntake, TimelineDeadline, Language } from '@/types';
+import { UserCostItem, BudgetSummary, CostItem, CostsData, TimelineIntake, TimelineDeadline, Language, UserProfile } from '@/types';
 import { formatCurrency, toBanglaDigits } from './utils';
 
 /**
@@ -158,6 +158,30 @@ export function calculateBudget(
   };
 }
 
+export const USER_NOTE_MAX = 500;
+
+/** Validate a personal item note from storage/import/share. */
+export function sanitizeUserNote(v: unknown): string | undefined {
+  if (typeof v !== 'string') return undefined;
+  const trimmed = v.slice(0, USER_NOTE_MAX);
+  return trimmed ? trimmed : undefined;
+}
+
+export const EMPTY_PROFILE: UserProfile = { name: '', university: '', programme: '', aboutPlan: '' };
+
+/** Validate a visitor profile from storage or an imported file. */
+export function sanitizeProfile(raw: unknown): UserProfile {
+  if (!raw || typeof raw !== 'object') return { ...EMPTY_PROFILE };
+  const p = raw as Record<string, unknown>;
+  const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
+  return {
+    name: str(p.name, 80),
+    university: str(p.university, 120),
+    programme: str(p.programme, 120),
+    aboutPlan: str(p.aboutPlan, 1000),
+  };
+}
+
 export function isValidAmount(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0;
 }
@@ -194,6 +218,7 @@ export function sanitizeItems(raw: unknown): UserCostItem[] | null {
       isCustom: it.isCustom === true,
       arranged: it.arranged === true,
       excluded: it.excluded === true,
+      userNote: sanitizeUserNote(it.userNote),
       estimate: it.estimate,
       actualPaid: isValidAmount(it.actualPaid) ? it.actualPaid : null,
       order: typeof it.order === 'number' && Number.isFinite(it.order) ? it.order : index,

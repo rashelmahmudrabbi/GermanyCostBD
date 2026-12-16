@@ -2,11 +2,11 @@
 
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { UserCostItem, ExchangeRate, Scenario, TimelineIntake, Language, StoreState } from '@/types';
+import { UserCostItem, ExchangeRate, Scenario, TimelineIntake, Language, StoreState, UserProfile } from '@/types';
 import costsData from '@/data/costs.json';
-import { initializeItems, generateDeadlines, getNextUpcomingIntake, sanitizeItems, isValidAmount, applyUniAssistCount } from '@/lib/budget';
+import { initializeItems, generateDeadlines, getNextUpcomingIntake, sanitizeItems, isValidAmount, applyUniAssistCount, sanitizeProfile, sanitizeUserNote, EMPTY_PROFILE } from '@/lib/budget';
 
-const SCHEMA_VERSION = 5;
+const SCHEMA_VERSION = 6;
 const DEFAULT_UNI_ASSIST_COUNT = 5;
 
 function sanitizeUniAssistCount(v: unknown): number {
@@ -56,6 +56,8 @@ function mergeSeedItems(persisted: UserCostItem[]): UserCostItem[] {
       actualPaid: existing.actualPaid,
       arranged: existing.arranged,
       excluded: existing.excluded === true,
+      // The visitor's own note is never overwritten by seed data.
+      userNote: sanitizeUserNote(existing.userNote),
       order: existing.order,
     };
   });
@@ -125,6 +127,7 @@ function migrateState(persistedState: any, version: number): any {
     activeCity: persistedState.activeCity || 'berlin',
     checkedMilestones: persistedState.checkedMilestones || {},
     uniAssistCount: sanitizeUniAssistCount(persistedState.uniAssistCount),
+    profile: sanitizeProfile(persistedState.profile),
     intake: persistedState.intake || defaultIntake,
     deadlines: generateDeadlines(persistedState.intake || defaultIntake, persistedState.language || 'bn'),
   };
@@ -148,6 +151,7 @@ export const useStore = create<StoreState>()(
         activeCity: 'berlin',
         checkedMilestones: {},
         uniAssistCount: DEFAULT_UNI_ASSIST_COUNT,
+        profile: { ...EMPTY_PROFILE },
 
         setLanguage: (language: Language) => {
           set({ language });
@@ -227,6 +231,18 @@ export const useStore = create<StoreState>()(
             };
           }),
 
+        setUserNote: (id: string, note: string) =>
+          set((state) => ({
+            items: state.items.map((item) =>
+              item.id === id ? { ...item, userNote: sanitizeUserNote(note) } : item
+            ),
+          })),
+
+        setProfile: (profile: Partial<UserProfile>) =>
+          set((state) => ({
+            profile: sanitizeProfile({ ...state.profile, ...profile }),
+          })),
+
         setEstimate: (id: string, value: number) =>
           set((state) => ({
             // Hand-editing an estimate means no preset describes the plan.
@@ -303,6 +319,7 @@ export const useStore = create<StoreState>()(
             activeCity: 'berlin',
             checkedMilestones: {},
             uniAssistCount: DEFAULT_UNI_ASSIST_COUNT,
+            profile: { ...EMPTY_PROFILE },
           });
         },
 
@@ -363,6 +380,7 @@ export const useStore = create<StoreState>()(
                   ? data.checkedMilestones
                   : {},
               uniAssistCount: sanitizeUniAssistCount(data.uniAssistCount),
+              profile: sanitizeProfile(data.profile),
             });
             return true;
           } catch (e) {
@@ -386,6 +404,7 @@ export const useStore = create<StoreState>()(
               activeCity: state.activeCity,
               checkedMilestones: state.checkedMilestones,
               uniAssistCount: state.uniAssistCount,
+              profile: state.profile,
             },
             null,
             2
@@ -421,6 +440,7 @@ export const useStore = create<StoreState>()(
         activeCity: state.activeCity,
         checkedMilestones: state.checkedMilestones,
         uniAssistCount: state.uniAssistCount,
+        profile: state.profile,
       }),
     }
   )

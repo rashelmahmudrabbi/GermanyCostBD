@@ -25,9 +25,20 @@ export interface UserCostItem extends CostItem {
   arranged: boolean;
   // Excluded items stay visible but count in no totals/charts/print.
   excluded?: boolean;
+  // The visitor's own note/description for this expense (max 500 chars).
+  userNote?: string;
   estimate: number;
   actualPaid: number | null;
   order: number;
+}
+
+// The visitor's own profile, stored only in this browser (no account).
+// Target intake and city live in the store's intake/activeCity state.
+export interface UserProfile {
+  name: string;
+  university: string;
+  programme: string;
+  aboutPlan: string;
 }
 
 export interface Category {
@@ -178,6 +189,9 @@ export interface StoreState {
   // Drives uni-assist-first (€75) + additional (€30 each) estimates.
   uniAssistCount: number;
 
+  // Visitor's own profile (local only, saved in this browser).
+  profile: UserProfile;
+
   // Actions
   setLanguage: (lang: Language) => void;
   setItems: (items: UserCostItem[]) => void;
@@ -188,6 +202,8 @@ export interface StoreState {
   toggleArranged: (id: string) => void;
   toggleExcluded: (id: string) => void;
   setUniAssistCount: (count: number) => void;
+  setUserNote: (id: string, note: string) => void;
+  setProfile: (profile: Partial<UserProfile>) => void;
   setEstimate: (id: string, value: number) => void;
   setActualPaid: (id: string, value: number | null) => void;
   setExchangeRate: (rate: Partial<ExchangeRate>) => void;
