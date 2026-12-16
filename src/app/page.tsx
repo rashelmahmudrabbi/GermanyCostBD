@@ -243,6 +243,11 @@ export default function HomePage() {
             <p className="text-xs text-gray-500">
               {t('arranged')}: {budget.arrangedCount}/{budget.totalCount} ({Math.round((budget.arrangedCount / budget.totalCount) * 100)}%)
             </p>
+            {budget.totalActualBDT > 0 && (
+              <p className="text-xs font-semibold text-gray-700">
+                {language === 'bn' ? 'এখন পর্যন্ত প্রকৃত খরচ' : 'Actual paid so far'}: {formatCurrency(budget.totalActualBDT, 'BDT', language)}
+              </p>
+            )}
           </div>
         </div>
 
@@ -256,7 +261,8 @@ export default function HomePage() {
               <tr className="border-b border-gray-300 bg-gray-100">
                 <th className="py-1.5 px-2">{language === 'bn' ? 'খরচের খাত' : 'Item'}</th>
                 <th className="py-1.5 px-2">{language === 'bn' ? 'ক্যাটাগরি' : 'Category'}</th>
-                <th className="py-1.5 px-2 text-right">{language === 'bn' ? 'মূল কারেন্সি' : 'Original'}</th>
+                <th className="py-1.5 px-2 text-right">{language === 'bn' ? 'আনুমানিক' : 'Estimate'}</th>
+                <th className="py-1.5 px-2 text-right">{language === 'bn' ? 'প্রকৃত খরচ' : 'Actual'}</th>
                 <th className="py-1.5 px-2 text-right">{language === 'bn' ? 'বিডিটি সমতুল্য' : 'BDT Eq.'}</th>
                 <th className="py-1.5 px-2 text-center">{language === 'bn' ? 'অবস্থা' : 'Status'}</th>
               </tr>
@@ -273,9 +279,12 @@ export default function HomePage() {
                     )}
                   </td>
                   <td className="py-1.5 px-2 text-gray-600 capitalize">{item.category}</td>
-                  <td className="py-1.5 px-2 text-right tabular-nums">{formatCurrency(item.estimate, item.currency, language)}</td>
+                  <td className="py-1.5 px-2 text-right tabular-nums text-gray-500">{formatCurrency(item.estimate, item.currency, language)}</td>
                   <td className="py-1.5 px-2 text-right tabular-nums font-semibold">
-                    {formatCurrency(item.currency === 'BDT' ? item.estimate : item.estimate * effectiveRate, 'BDT', language)}
+                    {item.actualPaid !== null ? formatCurrency(item.actualPaid, item.currency, language) : '—'}
+                  </td>
+                  <td className="py-1.5 px-2 text-right tabular-nums font-semibold">
+                    {formatCurrency(item.currency === 'BDT' ? (item.actualPaid ?? item.estimate) : (item.actualPaid ?? item.estimate) * effectiveRate, 'BDT', language)}
                   </td>
                   <td className="py-1.5 px-2 text-center text-xs">
                     {item.arranged ? (language === 'bn' ? 'সংগৃহীত' : 'Arranged') : (language === 'bn' ? 'অপেক্ষমাণ' : 'Pending')}
@@ -296,7 +305,8 @@ export default function HomePage() {
               <tr className="border-b border-gray-300 bg-gray-100">
                 <th className="py-1.5 px-2">{language === 'bn' ? 'খাত' : 'Item'}</th>
                 <th className="py-1.5 px-2">{language === 'bn' ? 'ক্যাটাগরি' : 'Category'}</th>
-                <th className="py-1.5 px-2 text-right">{language === 'bn' ? 'মূল কারেন্সি' : 'Original'}</th>
+                <th className="py-1.5 px-2 text-right">{language === 'bn' ? 'আনুমানিক' : 'Estimate'}</th>
+                <th className="py-1.5 px-2 text-right">{language === 'bn' ? 'প্রকৃত খরচ' : 'Actual'}</th>
                 <th className="py-1.5 px-2 text-right">{language === 'bn' ? 'বিডিটি সমতুল্য' : 'BDT Eq.'}</th>
                 <th className="py-1.5 px-2 text-center">{language === 'bn' ? 'অবস্থা' : 'Status'}</th>
               </tr>
@@ -313,9 +323,12 @@ export default function HomePage() {
                     )}
                   </td>
                   <td className="py-1.5 px-2 text-gray-600 capitalize">{item.category}</td>
-                  <td className="py-1.5 px-2 text-right tabular-nums">{formatCurrency(item.estimate, item.currency, language)}</td>
+                  <td className="py-1.5 px-2 text-right tabular-nums text-gray-500">{formatCurrency(item.estimate, item.currency, language)}</td>
                   <td className="py-1.5 px-2 text-right tabular-nums font-semibold">
-                    {formatCurrency(item.currency === 'BDT' ? item.estimate : item.estimate * effectiveRate, 'BDT', language)}
+                    {item.actualPaid !== null ? formatCurrency(item.actualPaid, item.currency, language) : '—'}
+                  </td>
+                  <td className="py-1.5 px-2 text-right tabular-nums font-semibold">
+                    {formatCurrency(item.currency === 'BDT' ? (item.actualPaid ?? item.estimate) : (item.actualPaid ?? item.estimate) * effectiveRate, 'BDT', language)}
                   </td>
                   <td className="py-1.5 px-2 text-center text-xs">
                     {item.arranged ? (language === 'bn' ? 'সংগৃহীত' : 'Arranged') : (language === 'bn' ? 'অপেক্ষমাণ' : 'Pending')}
