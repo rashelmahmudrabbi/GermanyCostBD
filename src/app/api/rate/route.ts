@@ -1,8 +1,15 @@
 import { NextResponse } from 'next/server';
 
-// Memory cache fallback in case API fails
-let cachedRate = 128.50;
-let lastFetchedAt = Date.now();
+// Fallback used only when the upstream rate cannot be fetched. It is
+// labelled as cached (with its as-of date) so the UI never presents a
+// stale value as a live rate. Keep in sync with currency.defaultRate
+// and currency.rateAsOf in src/data/costs.json.
+const FALLBACK_RATE = 134.48;
+const FALLBACK_AS_OF = Date.parse('2026-12-16T00:00:00Z');
+
+let cachedRate = FALLBACK_RATE;
+let cachedAt = FALLBACK_AS_OF;
+let cachedSource = 'fallback-cache';
 
 export async function GET() {
   try {
@@ -20,28 +27,33 @@ export async function GET() {
     const data = await res.json();
     const bdtRate = data?.rates?.BDT;
 
-    if (bdtRate && typeof bdtRate === 'number') {
-      cachedRate = Number(bdtRate.toFixed(2));
-      lastFetchedAt = Date.now();
-
-      return NextResponse.json({
-        success: true,
-        rate: cachedRate,
-        source: 'open.er-api.com',
-        timestamp: lastFetchedAt,
-        cached: false,
-      });
+    if (typeof bdtRate !== 'number' || !Number.isFinite(bdtRate) || bdtRate <= 0) {
+      throw new Error('BDT rate missing from response');
     }
 
-    throw new Error('BDT rate missing from response');
-  } catch (error: any) {
-    console.error('Failed to fetch live EUR rate, serving cached/fallback:', error?.message);
+    cachedRate = Number(bdtRate.toFixed(2));
+    cachedSource = 'open.er-api.com';
+    // Prefer the upstream update time so "updated x ago" is truthful.
+    cachedAt =
+      typeof data?.time_last_update_unix === 'number'
+        ? data.time_last_update_unix * 1000
+        : Date.now();
 
     return NextResponse.json({
       success: true,
       rate: cachedRate,
-      source: 'fallback-cache',
-      timestamp: lastFetchedAt,
+      source: cachedSource,
+      timestamp: cachedAt,
+      cached: false,
+    });
+  } catch (error: any) {
+    console.error('Failed to fetch live EUR rate, serving cached/fallback:', error?.message);
+
+    return NextResponse.json({
+      success: false,
+      rate: cachedRate,
+      source: cachedSource,
+      timestamp: cachedAt,
       cached: true,
       warning: 'Live exchange rate temporarily unavailable; using last verified rate.',
     });

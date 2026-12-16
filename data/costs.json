@@ -4,7 +4,8 @@
   "currency": {
     "base": "EUR",
     "local": "BDT",
-    "defaultRate": 128.50,
+    "defaultRate": 134.48,
+    "rateAsOf": "2026-12-16",
     "defaultBankMargin": 2
   },
   "categories": [

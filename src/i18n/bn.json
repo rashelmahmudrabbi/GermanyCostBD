@@ -102,8 +102,6 @@
   "summaryTitle": "বাজেট সারসংক্ষেপ",
   "checklistTitle": "চেকলিস্ট",
   "breakdownTitle": "বিস্তারিত খরচ তালিকা",
-  "feeChanged": "ফি হালনাগাদ",
-  "feeChangedDesc": "সর্বশেষ তথ্যের ভিত্তিতে এই ফি পরিবর্তনের প্রস্তাব করা হয়েছে",
   "approve": "অনুমোদন",
   "reject": "বাতিল",
   "searchPlaceholder": "খরচের নাম দিয়ে খুঁজুন (যেমন: IELTS, ভিসা, টিকেট)...",

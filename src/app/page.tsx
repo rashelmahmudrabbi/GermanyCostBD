@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '@/lib/store';
 import { useT } from '@/lib/i18n';
-import { decodeShareState, formatCurrency, formatDateLocalized, isRetainedFund } from '@/lib/utils';
-import { calculateBudget, getEffectiveRate } from '@/lib/budget';
+import { decodeShareState, formatCurrency, formatDateLocalized } from '@/lib/utils';
+import { calculateBudget, getEffectiveRate, isRetainedFund } from '@/lib/budget';
 import costsData from '@/data/costs.json';
 
 import { Header } from '@/components/layout/Header';
@@ -19,12 +19,17 @@ import { SmartInsights } from '@/components/insights/SmartInsights';
 import { ExportShare } from '@/components/export/ExportShare';
 import { MiniSummaryBar } from '@/components/costs/MiniSummaryBar';
 import { StickySummarySidebar } from '@/components/layout/StickySummarySidebar';
-import { FeeChangeBanner } from '@/components/admin/FeeChangeBanner';
 import { AlertCircle, BarChart3, CheckSquare, Layers, Calendar } from 'lucide-react';
+
+const PRE_SHARE_BACKUP_KEY = 'germanycostbd-pre-share-backup';
+
+function isValidAmount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
 
 export default function HomePage() {
   const t = useT();
-  const { items, setItems, exchangeRate, language } = useStore();
+  const { items, exchangeRate, language } = useStore();
   const [activeTab, setActiveTab] = useState<'overview' | 'checklist' | 'scenarios' | 'timeline'>('overview');
   const [isSharedMode, setIsSharedMode] = useState(false);
   const [printDate, setPrintDate] = useState<string>('');
@@ -34,31 +39,65 @@ export default function HomePage() {
     setPrintDate(formatDateLocalized(new Date().toISOString(), language));
   }, [language]);
 
-  // Check URL hash for shared configuration or initial tab on mount
+  // Check URL hash for shared configuration or initial tab on mount.
+  // Shared plans are an overlay: the visitor's own planner is backed up
+  // first and restored on exit (or on the next non-share visit if the
+  // tab was closed while viewing a shared plan).
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const hash = window.location.hash;
-      if (hash.startsWith('#share=')) {
-        const hashData = hash.replace('#share=', '');
-        const decoded: any = decodeShareState(hashData);
-        if (decoded && Array.isArray(decoded.items)) {
-          setIsSharedMode(true);
-          setItems(
-            items.map((it) => {
-              const sharedItem = decoded.items.find((si: any) => si.id === it.id);
-              if (sharedItem) {
-                return {
-                  ...it,
-                  estimate: sharedItem.estimate,
-                  actualPaid: sharedItem.actualPaid,
-                  arranged: sharedItem.arranged,
-                };
-              }
-              return it;
-            })
+    const hash = window.location.hash;
+    const state = useStore.getState();
+
+    if (hash.startsWith('#share=')) {
+      const decoded: any = decodeShareState(hash.replace('#share=', ''));
+      if (decoded && Array.isArray(decoded.items)) {
+        if (!window.localStorage.getItem(PRE_SHARE_BACKUP_KEY)) {
+          window.localStorage.setItem(
+            PRE_SHARE_BACKUP_KEY,
+            JSON.stringify({ items: state.items, exchangeRate: state.exchangeRate })
           );
         }
-      } else if (hash === '#checklist') {
+        setIsSharedMode(true);
+        state.setItems(
+          state.items.map((it) => {
+            const sharedItem = decoded.items.find((si: any) => si?.id === it.id);
+            if (!sharedItem) return it;
+            return {
+              ...it,
+              estimate: isValidAmount(sharedItem.estimate) ? sharedItem.estimate : it.estimate,
+              actualPaid:
+                sharedItem.actualPaid === null || isValidAmount(sharedItem.actualPaid)
+                  ? sharedItem.actualPaid
+                  : it.actualPaid,
+              arranged: typeof sharedItem.arranged === 'boolean' ? sharedItem.arranged : it.arranged,
+            };
+          })
+        );
+        if (isValidAmount(decoded.rate) && decoded.rate > 0) {
+          state.setExchangeRate({
+            rate: decoded.rate,
+            bankMargin:
+              isValidAmount(decoded.margin) && decoded.margin <= 5
+                ? decoded.margin
+                : state.exchangeRate.bankMargin,
+            manualOverride: false,
+            source: 'shared-plan',
+            timestamp: isValidAmount(decoded.createdAt) ? decoded.createdAt : Date.now(),
+          });
+        }
+      }
+    } else {
+      const backup = window.localStorage.getItem(PRE_SHARE_BACKUP_KEY);
+      if (backup) {
+        try {
+          const parsed = JSON.parse(backup);
+          if (Array.isArray(parsed.items)) state.setItems(parsed.items);
+          if (parsed.exchangeRate) state.setExchangeRate(parsed.exchangeRate);
+        } catch {
+          // Corrupt backup: drop it rather than block the planner.
+        }
+        window.localStorage.removeItem(PRE_SHARE_BACKUP_KEY);
+      }
+      if (hash === '#checklist') {
         setActiveTab('checklist');
       } else if (hash === '#scenarios') {
         setActiveTab('scenarios');
@@ -67,6 +106,23 @@ export default function HomePage() {
       }
     }
   }, []);
+
+  const exitSharedMode = () => {
+    const state = useStore.getState();
+    const backup = window.localStorage.getItem(PRE_SHARE_BACKUP_KEY);
+    if (backup) {
+      try {
+        const parsed = JSON.parse(backup);
+        if (Array.isArray(parsed.items)) state.setItems(parsed.items);
+        if (parsed.exchangeRate) state.setExchangeRate(parsed.exchangeRate);
+      } catch {
+        // Corrupt backup: drop it rather than block the planner.
+      }
+      window.localStorage.removeItem(PRE_SHARE_BACKUP_KEY);
+    }
+    window.location.hash = '';
+    setIsSharedMode(false);
+  };
 
   const effectiveRate = getEffectiveRate(
     exchangeRate.manualOverride ? (exchangeRate.manualRate || exchangeRate.rate) : exchangeRate.rate,
@@ -90,16 +146,11 @@ export default function HomePage() {
   ];
 
   // Partition items for print report
-  const sunkItems = items.filter(it => !isRetainedFund(it.id));
-  const retainedItems = items.filter(it => isRetainedFund(it.id));
+  const sunkItems = items.filter(it => !isRetainedFund(it));
+  const retainedItems = items.filter(it => isRetainedFund(it));
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground antialiased selection:bg-primary/20">
-      {/* Automated fee refresh notice if any (Top Level banner) */}
-      <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-3 print:hidden">
-        <FeeChangeBanner />
-      </div>
-
       <Header activeTab={activeTab} onTabChange={handleTabChange} />
 
       {/* Shared Read-Only Notification Banner */}
@@ -112,10 +163,7 @@ export default function HomePage() {
               : 'You are viewing a shared budget plan (Read-only view).'}
           </span>
           <button
-            onClick={() => {
-              window.location.hash = '';
-              setIsSharedMode(false);
-            }}
+            onClick={exitSharedMode}
             className="underline ml-2 hover:opacity-80"
           >
             {language === 'bn' ? 'আমার ডেটায় ফিরুন' : 'Exit to my planner'}

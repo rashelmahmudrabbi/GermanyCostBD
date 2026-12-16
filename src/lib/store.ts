@@ -13,10 +13,13 @@ function getDefaultItems(): UserCostItem[] {
 }
 
 function getDefaultExchangeRate(): ExchangeRate {
+  // Honest fallback until the live rate loads: label it as cached and
+  // date it by when the fallback value was recorded, not "now".
+  const asOf = (costsData.currency as { rateAsOf?: string }).rateAsOf;
   return {
     rate: costsData.currency.defaultRate,
-    source: 'open.er-api.com',
-    timestamp: Date.now(),
+    source: 'fallback-cache',
+    timestamp: asOf ? Date.parse(`${asOf}T00:00:00Z`) : 0,
     bankMargin: costsData.currency.defaultBankMargin,
     manualOverride: false,
   };

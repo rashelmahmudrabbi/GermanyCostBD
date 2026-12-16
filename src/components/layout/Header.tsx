@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore } from '@/lib/store';
 import { useT } from '@/lib/i18n';
 import { Button } from '@/components/ui/button';
@@ -18,10 +18,37 @@ interface HeaderProps {
 
 export function Header({ activeTab = 'overview', onTabChange }: HeaderProps) {
   const t = useT();
-  const { language, setLanguage, exchangeRate } = useStore();
+  const { language, setLanguage, exchangeRate, setExchangeRate } = useStore();
   const { theme, setTheme } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [rateModalOpen, setRateModalOpen] = useState(false);
+
+  // Refresh the EUR/BDT rate on load so totals never sit on a stale
+  // persisted/fallback rate. A manual override still wins for display;
+  // this only updates the underlying live rate behind it.
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/rate')
+      .then((res) => res.json())
+      .then((data) => {
+        if (cancelled || typeof data?.rate !== 'number' || data.rate <= 0) return;
+        // In shared-plan mode the rate belongs to the shared plan; the
+        // visitor's own rate is restored when they exit.
+        if (window.location.hash.startsWith('#share=')) return;
+        setExchangeRate({
+          rate: data.rate,
+          source: data.source || 'open.er-api.com',
+          timestamp: typeof data.timestamp === 'number' ? data.timestamp : Date.now(),
+        });
+      })
+      .catch(() => {
+        // Keep the labelled fallback rate already in the store.
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const effectiveRate = getEffectiveRate(
     exchangeRate.manualOverride ? (exchangeRate.manualRate || exchangeRate.rate) : exchangeRate.rate,

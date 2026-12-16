@@ -27,27 +27,22 @@
    - Fetches official EUR/BDT rates from Open ER API
    - Automatic caching and reliable fallback
    - Bank margin slider (0–5%) and manual rate override
-6. **Live Fee Refresh & Admin Review**:
-   - Vercel Cron route (`/api/cron/refresh-fees`)
-   - Proposed fee updates written to `pending` queue
-   - "Fee changed since last verified" notification banner
-   - Protected `/admin` page to review, approve, or reject changes
-7. **Scenario Comparison & City Multipliers**:
+6. **Scenario Comparison & City Multipliers**:
    - Presets: **Budget** (-15%), **Standard** (default), **Comfortable** (+25%)
    - German city selector with localized rent & living cost indexes (Berlin, Munich, Dresden, Leipzig, Small Town)
    - Side-by-side comparison of up to 3 saved scenarios
-8. **Timeline & Deadlines**:
+7. **Timeline & Deadlines**:
    - Winter / Summer intake selector with year picker
    - Automatically scheduled milestones (12, 10, 8, 4 months prior)
    - One-click `.ics` calendar export for Google / Apple Calendar
-9. **Smart Insights**:
+8. **Smart Insights**:
    - Dynamic spending advice based on savings needed, budget threshold alerts, and EUR trend tips
-10. **Export & Sharing**:
+9. **Export & Sharing**:
     - Print-ready PDF report layout (Summary, Checklist, Itemized Table)
     - JSON Backup & Restore
     - Shareable read-only link (state encoded in URL hash)
     - Reset to defaults with confirmation dialog and 1-click Undo toast
-11. **Bangla / English Localization (i18n)**:
+10. **Bangla / English Localization (i18n)**:
     - Default Bangla with English toggle
     - Hind Siliguri typography with localized number formatting
     - Light & Dark mode support
@@ -72,24 +67,18 @@
    npm install
    ```
 
-3. Configure environment variables:
-   ```bash
-   cp .env.example .env.local
-   ```
-   *Edit `.env.local` to set `ADMIN_PASSWORD` (default: `germany2026`) and `CRON_SECRET`.*
-
-4. Run the development server:
+3. Run the development server:
    ```bash
    npm run dev
    ```
    Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-5. Run unit tests:
+4. Run unit tests:
    ```bash
    npm test
    ```
 
-6. Build for production:
+5. Build for production:
    ```bash
    npm run build
    ```
@@ -100,14 +89,9 @@
 
 Costs are managed via `data/costs.json` (and `src/data/costs.json`):
 
-### Option 1: Admin Interface (Recommended)
-1. Visit `/admin` in your browser.
-2. Enter the administrator password (configured via `ADMIN_PASSWORD` in `.env.local`).
-3. Review any changes scraped by the automated cron job (`/api/cron/refresh-fees`).
-4. Click **Approve & Update** to apply changes to the seed data.
-
-### Option 2: Manual Edit
-1. Open `data/costs.json`.
+Fees are updated manually in the seed data (there is no admin panel or
+automated fee scraper):
+1. Open both `data/costs.json` and `src/data/costs.json` and keep them identical.
 2. Locate the target item by `id` (e.g. `"ielts"`, `"uni-assist-first"`, `"blocked-account"`).
 3. Update `min`, `max`, `default`, `sourceUrl`, and `lastVerified` fields.
 4. Save and deploy or restart dev server.

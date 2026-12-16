@@ -23,6 +23,7 @@ export function ExchangeRateModal({ open, onOpenChange }: ExchangeRateModalProps
   const { exchangeRate, setExchangeRate, language } = useStore();
   const [loading, setLoading] = useState(false);
   const [relativeTime, setRelativeTime] = useState('');
+  const [rateWarning, setRateWarning] = useState<string | null>(null);
 
   useEffect(() => {
     setRelativeTime(formatRelativeTime(exchangeRate.timestamp, language));
@@ -34,18 +35,31 @@ export function ExchangeRateModal({ open, onOpenChange }: ExchangeRateModalProps
 
   const fetchLiveRate = async () => {
     setLoading(true);
+    setRateWarning(null);
     try {
       const res = await fetch('/api/rate');
       const data = await res.json();
-      if (data?.rate) {
+      if (typeof data?.rate === 'number' && data.rate > 0) {
         setExchangeRate({
           rate: data.rate,
           source: data.source || 'open.er-api.com',
-          timestamp: Date.now(),
+          timestamp: typeof data.timestamp === 'number' ? data.timestamp : Date.now(),
         });
+        if (data.cached) {
+          setRateWarning(
+            language === 'bn'
+              ? 'লাইভ রেট পাওয়া যাচ্ছে না — সর্বশেষ যাচাই করা রেট দেখানো হচ্ছে।'
+              : 'Live rate unavailable — showing the last verified rate.'
+          );
+        }
+      } else {
+        throw new Error('Rate missing from response');
       }
     } catch (e) {
       console.error('Failed to refresh rate', e);
+      setRateWarning(
+        language === 'bn' ? 'রেট আপডেট করা যায়নি।' : 'Could not update the rate.'
+      );
     } finally {
       setLoading(false);
     }
@@ -102,6 +116,14 @@ export function ExchangeRateModal({ open, onOpenChange }: ExchangeRateModalProps
                 {exchangeRate.source}
               </span>
             </div>
+            {(rateWarning || exchangeRate.source === 'fallback-cache') && (
+              <p className="text-[11px] text-amber-600 dark:text-amber-400 pt-1">
+                {rateWarning ||
+                  (language === 'bn'
+                    ? 'এটি সংরক্ষিত রেট — লাইভ রেট লোড হলে আপডেট হবে।'
+                    : 'This is a cached rate — it updates once the live rate loads.')}
+              </p>
+            )}
           </div>
 
           {/* Bank Margin Slider */}
@@ -153,7 +175,7 @@ export function ExchangeRateModal({ open, onOpenChange }: ExchangeRateModalProps
                   step="0.01"
                   value={exchangeRate.manualRate || ''}
                   onChange={(e) => setExchangeRate({ manualRate: parseFloat(e.target.value) || 0 })}
-                  placeholder="128.50"
+                  placeholder="134.48"
                   className="font-mono text-sm h-8"
                 />
               </div>

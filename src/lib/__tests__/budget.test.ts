@@ -17,6 +17,8 @@ import {
   extractDomain,
   getFreshnessStatus,
   isRetainedFund,
+  encodeShareState,
+  decodeShareState,
 } from '../utils';
 import costsData from '../../data/costs.json';
 import { UserCostItem, BudgetSummary } from '@/types';
@@ -82,7 +84,7 @@ describe('Budget Calculation Engine', () => {
           order: 0,
         },
         {
-          id: 'blocked-amount',
+          id: 'blocked-account',
           category: 'blocked-account',
           labelBn: 'ব্লকড একাউন্ট ফান্ড',
           labelEn: 'Blocked account funds',
@@ -116,7 +118,7 @@ describe('Budget Calculation Engine', () => {
     });
 
     it('correctly identifies retained funds vs sunk costs', () => {
-      expect(isRetainedFund('blocked-amount')).toBe(true);
+      expect(isRetainedFund('blocked-account')).toBe(true);
       expect(isRetainedFund('housing-deposit')).toBe(true);
       expect(isRetainedFund('uni-assist-first')).toBe(false);
       expect(isRetainedFund('flight-ticket')).toBe(false);
@@ -285,6 +287,25 @@ describe('Budget Calculation Engine', () => {
       const enInsights = generateInsights(mockSummary, 128, 2, 'en');
       expect(enInsights.length).toBeGreaterThan(0);
       expect(enInsights.some((msg) => msg.includes('own money') || msg.includes('baseline') || msg.includes('available cash'))).toBe(true);
+    });
+  });
+
+  describe('Share Link Encoding', () => {
+    it('round-trips through URL-safe base64 without +, / or =', () => {
+      const state = { items: [{ id: 'ielts', estimate: 31100, actualPaid: null, arranged: true }], rate: 134.48 };
+      const encoded = encodeShareState(state);
+      expect(encoded).not.toMatch(/[+/=]/);
+      expect(decodeShareState(encoded)).toEqual(state);
+    });
+
+    it('still decodes older plain-base64 share links', () => {
+      const state = { items: [], rate: 128.5 };
+      const legacy = btoa(encodeURIComponent(JSON.stringify(state)));
+      expect(decodeShareState(legacy)).toEqual(state);
+    });
+
+    it('returns null for corrupt share payloads', () => {
+      expect(decodeShareState('not-a-valid-payload!!!')).toBeNull();
     });
   });
 });

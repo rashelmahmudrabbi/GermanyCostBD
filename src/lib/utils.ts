@@ -160,7 +160,7 @@ export function formatDateLocalized(dateStr: string, language: Language = 'bn'):
 }
 
 export function isRetainedFund(itemId: string): boolean {
-  return itemId === 'blocked-amount' || itemId === 'housing-deposit';
+  return itemId === 'blocked-account' || itemId === 'housing-deposit';
 }
 
 export function generateId(): string {
@@ -168,12 +168,19 @@ export function generateId(): string {
 }
 
 export function encodeShareState(data: object): string {
-  return btoa(encodeURIComponent(JSON.stringify(data)));
+  // Base64url so the payload survives URL hashes intact.
+  return btoa(encodeURIComponent(JSON.stringify(data)))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 }
 
 export function decodeShareState(hash: string): object | null {
   try {
-    return JSON.parse(decodeURIComponent(atob(hash)));
+    // Accept both new base64url links and older plain-base64 links.
+    const base64 = hash.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+    return JSON.parse(decodeURIComponent(atob(padded)));
   } catch {
     return null;
   }

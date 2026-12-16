@@ -102,8 +102,6 @@
   "summaryTitle": "Budget Summary",
   "checklistTitle": "Checklist",
   "breakdownTitle": "Detailed Itemized Breakdown",
-  "feeChanged": "Fee Changed",
-  "feeChangedDesc": "A fee modification was proposed from verified scraped sources",
   "approve": "Approve",
   "reject": "Reject",
   "searchPlaceholder": "Search expenses (e.g. IELTS, Visa, Flight)...",

@@ -43,6 +43,7 @@ export interface CostsData {
     base: string;
     local: string;
     defaultRate: number;
+    rateAsOf?: string;
     defaultBankMargin: number;
   };
   categories: Category[];
@@ -181,14 +182,4 @@ export interface StoreState {
   resetToDefaults: () => void;
   importData: (data: string) => void;
   exportData: () => string;
-}
-
-export interface PendingFeeChange {
-  itemId: string;
-  field: 'min' | 'max' | 'default';
-  oldValue: number;
-  newValue: number;
-  source: string;
-  detectedAt: string;
-  approved: boolean;
 }
