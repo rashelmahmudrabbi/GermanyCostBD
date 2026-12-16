@@ -25,8 +25,7 @@ import {
   Trash2,
   Info,
   ChevronDown,
-  Eye,
-  EyeOff,
+  Undo2,
   StickyNote,
   Check,
 } from 'lucide-react';
@@ -197,7 +196,7 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
             variant="ghost"
             size="icon"
             onClick={() => toggleExcluded(item.id)}
-            className="h-8 w-8 text-muted-foreground hover:text-foreground"
+            className={`h-8 w-8 ${item.excluded ? 'text-muted-foreground hover:text-foreground' : 'text-muted-foreground hover:text-destructive'}`}
             aria-label={
               item.excluded
                 ? language === 'bn' ? 'হিসাবে আবার যোগ করুন' : 'Include in total again'
@@ -209,7 +208,7 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
                 : language === 'bn' ? 'হিসাব থেকে বাদ দিন' : 'Exclude from total'
             }
           >
-            {item.excluded ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            {item.excluded ? <Undo2 className="h-4 w-4" /> : <Trash2 className="h-4 w-4" />}
           </Button>
 
           {/* Expand/collapse chevron: clearly opens the detail section */}
