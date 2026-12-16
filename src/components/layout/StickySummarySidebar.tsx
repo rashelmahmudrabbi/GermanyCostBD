@@ -38,7 +38,7 @@ export function StickySummarySidebar() {
             </span>
             <button
               onClick={() => setRateModalOpen(true)}
-              className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-xs font-mono font-medium hover:bg-emerald-500/20 transition-colors cursor-pointer"
+              className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-xs tabular-nums font-medium hover:bg-emerald-500/20 transition-colors cursor-pointer"
             >
               <span>€1 = ৳{formatExchangeRate(effectiveRate, language)}</span>
               <ArrowUpRight className="h-3 w-3 opacity-60" />
@@ -56,7 +56,7 @@ export function StickySummarySidebar() {
                 ({t('sunkFundsDesc')})
               </span>
             </div>
-            <p className="text-2xl font-black font-mono tracking-tight text-foreground">
+            <p className="text-2xl font-extrabold tabular-nums tracking-tight text-foreground">
               {formatCurrency(budget.sunkSelectedBDT, 'BDT', language)}
             </p>
           </div>
@@ -68,7 +68,7 @@ export function StickySummarySidebar() {
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                 {t('retainedFundsLabel')}
               </span>
-              <span className="font-mono font-bold text-xs">
+              <span className="tabular-nums font-bold text-xs">
                 {formatCurrency(budget.retainedSelectedBDT, 'BDT', language)}
               </span>
             </div>
@@ -80,7 +80,7 @@ export function StickySummarySidebar() {
           {/* Combined Total */}
           <div className="flex items-center justify-between pt-2 border-t border-border/60 text-xs">
             <span className="text-muted-foreground font-medium">{t('combinedTotal')}</span>
-            <span className="font-mono font-bold text-foreground">
+            <span className="tabular-nums font-bold text-foreground">
               {formatCurrency(budget.totalSelectedBDT, 'BDT', language)}
             </span>
           </div>
@@ -92,7 +92,7 @@ export function StickySummarySidebar() {
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
                 {t('arranged')}
               </span>
-              <span className="font-semibold text-foreground font-mono">
+              <span className="font-semibold text-foreground tabular-nums">
                 {countText} ({percentDone}%)
               </span>
             </div>

@@ -98,7 +98,7 @@ export function HeroSection() {
 
           {/* Unified Preset Switcher */}
           <div className="flex items-center bg-muted/60 p-1 rounded-xl border border-border/60 text-xs self-start sm:self-auto">
-            <span className="text-[11px] font-medium text-muted-foreground px-2 hidden sm:inline">
+            <span className="text-xs font-medium text-muted-foreground px-2 hidden sm:inline">
               {t('quickPresets')}:
             </span>
             {(['budget', 'standard', 'comfortable'] as const).map((key) => {
@@ -126,7 +126,7 @@ export function HeroSection() {
           <div className="flex flex-col md:flex-row md:items-baseline gap-2 md:gap-4">
             <div className="flex items-baseline gap-2 md:gap-3 flex-wrap">
               <motion.div
-                className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight font-mono text-foreground"
+                className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight tabular-nums text-foreground"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3 }}
@@ -135,7 +135,7 @@ export function HeroSection() {
               </motion.div>
               <span className="text-muted-foreground/50 text-2xl font-light">—</span>
               <motion.div
-                className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight font-mono text-foreground"
+                className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight tabular-nums text-foreground"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: 0.05 }}
@@ -144,7 +144,7 @@ export function HeroSection() {
               </motion.div>
             </div>
 
-            <Badge variant="secondary" className="font-mono text-xs font-semibold px-2.5 py-0.5 w-fit">
+            <Badge variant="secondary" className="tabular-nums text-xs font-semibold px-2.5 py-0.5 w-fit">
               {language === 'bn' ? 'নির্বাচিত: ' : 'Selected: '}
               <AnimatedNumber value={budget.sunkSelectedBDT} currency="BDT" language={language} />
             </Badge>
@@ -162,7 +162,7 @@ export function HeroSection() {
             <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
             <div>
               <span className="font-semibold text-foreground">{t('retainedFunds')}: </span>
-              <span className="font-mono font-bold text-foreground">
+              <span className="tabular-nums font-bold text-foreground">
                 <AnimatedNumber value={budget.retainedSelectedBDT} currency="BDT" language={language} />
               </span>
               <span className="text-muted-foreground ml-1.5">
@@ -173,7 +173,7 @@ export function HeroSection() {
 
           <div className="pt-2 md:pt-0 border-t md:border-t-0 border-border/40 flex items-center gap-2 shrink-0">
             <span className="text-muted-foreground">{t('combinedTotal')}:</span>
-            <span className="font-mono font-bold text-sm text-foreground">
+            <span className="tabular-nums font-bold text-sm text-foreground">
               <AnimatedNumber value={budget.totalSelectedBDT} currency="BDT" language={language} />
             </span>
           </div>
@@ -185,7 +185,7 @@ export function HeroSection() {
             <span className="font-medium">
               {language === 'bn' ? 'প্রস্তুতি অগ্রগতি' : 'Preparation Progress'}
             </span>
-            <span className="font-mono">
+            <span className="tabular-nums">
               {language === 'bn'
                 ? `${formatNumber(budget.arrangedCount, language)} / ${formatNumber(budget.totalCount, language)} (${formatNumber(progressPercent, language)}%)`
                 : `${budget.arrangedCount} / ${budget.totalCount} (${progressPercent}%)`}
@@ -207,7 +207,7 @@ export function HeroSection() {
               <span className="text-xs font-medium">{t('selectedBudget')}</span>
               <Wallet className="h-3.5 w-3.5 text-primary" />
             </div>
-            <p className="text-lg font-bold font-mono text-foreground">
+            <p className="text-lg font-bold tabular-nums text-foreground">
               <AnimatedNumber value={budget.sunkSelectedBDT} currency="BDT" language={language} />
             </p>
             <p className="text-xs text-muted-foreground">
@@ -220,7 +220,7 @@ export function HeroSection() {
               <span className="text-xs font-medium">{t('actualSpent')}</span>
               <CheckCircle2 className="h-3.5 w-3.5" />
             </div>
-            <p className="text-lg font-bold font-mono text-emerald-600 dark:text-emerald-400">
+            <p className="text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
               <AnimatedNumber value={budget.sunkActualBDT} currency="BDT" language={language} />
             </p>
             <p className="text-xs text-muted-foreground">
@@ -233,7 +233,7 @@ export function HeroSection() {
               <span className="text-xs font-medium">{t('remaining')}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </div>
-            <p className="text-lg font-bold font-mono text-amber-600 dark:text-amber-400">
+            <p className="text-lg font-bold tabular-nums text-amber-600 dark:text-amber-400">
               <AnimatedNumber value={sunkRemaining} currency="BDT" language={language} />
             </p>
             <p className="text-xs text-muted-foreground">

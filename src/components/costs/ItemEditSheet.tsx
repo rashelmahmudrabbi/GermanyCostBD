@@ -89,7 +89,7 @@ export function ItemEditSheet({ item, open, onOpenChange }: ItemEditSheetProps) 
             <DialogTitle className="text-base font-semibold leading-normal">
               {language === 'bn' ? item.labelBn : item.labelEn}
             </DialogTitle>
-            <Badge variant="outline" className="font-mono text-xs">
+            <Badge variant="outline" className="tabular-nums text-xs">
               {item.currency}
             </Badge>
           </div>
@@ -100,7 +100,7 @@ export function ItemEditSheet({ item, open, onOpenChange }: ItemEditSheetProps) 
           <div className="flex items-center justify-between p-3 rounded-lg bg-muted/40 border">
             <div>
               <Label className="text-sm font-medium">{t('arranged')}</Label>
-              <p className="text-[11px] text-muted-foreground">{t('arrangedTooltip')}</p>
+              <p className="text-xs text-muted-foreground">{t('arrangedTooltip')}</p>
             </div>
             <Switch
               checked={arranged}
@@ -131,7 +131,7 @@ export function ItemEditSheet({ item, open, onOpenChange }: ItemEditSheetProps) 
           <div className="space-y-1.5">
             <div className="flex justify-between items-center">
               <Label className="text-xs font-medium">{t('estimate')} ({item.currency})</Label>
-              <span className="text-xs text-muted-foreground font-mono">
+              <span className="text-xs text-muted-foreground tabular-nums">
                 {language === 'bn' ? 'পরিসীমা' : 'Range'}: {formatCurrency(item.min, item.currency, language)} – {formatCurrency(item.max, item.currency, language)}
               </span>
             </div>
@@ -140,10 +140,10 @@ export function ItemEditSheet({ item, open, onOpenChange }: ItemEditSheetProps) 
               inputMode="decimal"
               value={estimate}
               onChange={(e) => setLocalEstimate(e.target.value)}
-              className="font-mono text-base"
+              className="tabular-nums text-base"
             />
             {item.currency === 'EUR' && (
-              <p className="text-xs text-muted-foreground font-mono">
+              <p className="text-xs text-muted-foreground tabular-nums">
                 ≈ {formatCurrency(bdtEstimate, 'BDT', language)}
               </p>
             )}
@@ -158,7 +158,7 @@ export function ItemEditSheet({ item, open, onOpenChange }: ItemEditSheetProps) 
               value={actualPaid}
               onChange={(e) => setLocalActualPaid(e.target.value)}
               placeholder={language === 'bn' ? 'ঐচ্ছিক: কত টাকা পরিশোধ করেছেন' : 'Optional: actual paid'}
-              className="font-mono text-base"
+              className="tabular-nums text-base"
             />
           </div>
 
@@ -178,7 +178,7 @@ export function ItemEditSheet({ item, open, onOpenChange }: ItemEditSheetProps) 
                   ? 'নিজের মতো করে লিখুন — যেমন: ৫ জানুয়ারি স্টুডেন্ট ফাইল দিয়ে পেমেন্ট করেছি, রসিদ Drive-এ আছে'
                   : 'Write it your way — e.g. paid via student file on 5 Jan, receipt in Drive'
               }
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm leading-relaxed placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y"
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm leading-relaxed placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y"
             />
           </div>
 

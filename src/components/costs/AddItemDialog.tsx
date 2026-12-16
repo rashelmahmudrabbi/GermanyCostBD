@@ -138,7 +138,7 @@ export function AddItemDialog({ open, onOpenChange, defaultCategory }: AddItemDi
                 inputMode="decimal"
                 value={form.min || ''}
                 onChange={(e) => setForm((f) => ({ ...f, min: parseAmountInput(e.target.value) ?? 0 }))}
-                className="mt-1 font-mono text-sm"
+                className="mt-1 tabular-nums text-base sm:text-sm"
                 placeholder="0"
               />
             </div>
@@ -149,7 +149,7 @@ export function AddItemDialog({ open, onOpenChange, defaultCategory }: AddItemDi
                 inputMode="decimal"
                 value={form.max || ''}
                 onChange={(e) => setForm((f) => ({ ...f, max: parseAmountInput(e.target.value) ?? 0 }))}
-                className="mt-1 font-mono text-sm"
+                className="mt-1 tabular-nums text-base sm:text-sm"
                 placeholder="0"
               />
             </div>
@@ -160,7 +160,7 @@ export function AddItemDialog({ open, onOpenChange, defaultCategory }: AddItemDi
                 inputMode="decimal"
                 value={form.default || ''}
                 onChange={(e) => setForm((f) => ({ ...f, default: parseAmountInput(e.target.value) ?? 0 }))}
-                className="mt-1 font-mono text-sm"
+                className="mt-1 tabular-nums text-base sm:text-sm"
                 placeholder="0"
               />
             </div>

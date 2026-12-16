@@ -128,7 +128,7 @@ export function JourneyStepper({ onStepSelect }: JourneyStepperProps) {
                       style={{ width: `${progress}%` }}
                     />
                   </div>
-                  <span className="text-xs font-mono text-muted-foreground">
+                  <span className="text-xs tabular-nums text-muted-foreground">
                     {formatNumber(progress, language)}%
                   </span>
                 </div>

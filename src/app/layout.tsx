@@ -1,24 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Hind_Siliguri, Inter, JetBrains_Mono } from "next/font/google";
+import { Hind_Siliguri, Inter } from "next/font/google";
 import "./globals.css";
 import { ClientProviders } from "@/components/providers/ClientProviders";
 
-const hindSiliguri = Hind_Siliguri({
-  weight: ["300", "400", "500", "600", "700"],
-  subsets: ["bengali", "latin"],
-  variable: "--font-hind-siliguri",
-  display: "swap",
-});
-
+// Inter is the primary face (Latin + digits, variable weight). Hind Siliguri
+// is the per-glyph fallback for Bangla script, which Inter does not cover —
+// see --font-sans in globals.css. Money/numbers use Inter tabular-nums,
+// so no mono font is loaded.
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
+const hindSiliguri = Hind_Siliguri({
+  weight: ["400", "500", "600", "700"],
+  subsets: ["bengali"],
+  variable: "--font-hind-siliguri",
   display: "swap",
 });
 
@@ -94,7 +92,7 @@ export default function RootLayout({
     <html
       lang="bn"
       suppressHydrationWarning
-      className={`${hindSiliguri.variable} ${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${hindSiliguri.variable} h-full antialiased`}
     >
       <head>
         <script

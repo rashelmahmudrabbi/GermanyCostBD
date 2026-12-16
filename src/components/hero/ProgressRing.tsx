@@ -47,7 +47,7 @@ export function ProgressRing({ percent, arranged, total, language, size = 100 }:
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-xl font-bold font-mono">
+        <span className="text-xl font-bold tabular-nums">
           {language === 'bn' ? toBanglaDigits(String(percent)) : percent}%
         </span>
         <span className="text-xs text-muted-foreground">

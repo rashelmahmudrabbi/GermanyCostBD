@@ -58,7 +58,7 @@ export function Footer() {
           {t('disclaimer')}
         </div>
 
-        <div className="text-center text-[11px] text-muted-foreground/80 flex items-center justify-center gap-1">
+        <div className="text-center text-xs text-muted-foreground/80 flex items-center justify-center gap-1">
           <span>{t('madeWith')}</span>
         </div>
       </div>

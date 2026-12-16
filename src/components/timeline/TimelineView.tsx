@@ -105,12 +105,12 @@ export function TimelineView() {
               value={String(selectedYear)}
               onValueChange={(val) => handleApplyIntake(selectedType, parseInt(val, 10))}
             >
-              <SelectTrigger className="w-24 h-8 text-xs bg-background font-mono">
+              <SelectTrigger className="w-24 h-8 text-xs bg-background tabular-nums">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {[dynamicNext.year - 1, dynamicNext.year, dynamicNext.year + 1, dynamicNext.year + 2].map((yr) => (
-                  <SelectItem key={yr} value={String(yr)} className="font-mono text-xs">
+                  <SelectItem key={yr} value={String(yr)} className="tabular-nums text-xs">
                     {formatNumber(yr, language)}
                   </SelectItem>
                 ))}
@@ -150,7 +150,7 @@ export function TimelineView() {
                     }`}>
                       {language === 'bn' ? dl.labelBn : dl.labelEn}
                     </p>
-                    <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 mt-0.5">
+                    <p className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
                       <Clock className="h-3 w-3" />
                       <span>{formatDateLocalized(dl.date.toISOString().split('T')[0], language)}</span>
                     </p>

@@ -66,10 +66,10 @@ export function MiniSummaryBar() {
                   <p className="text-xs text-muted-foreground leading-tight truncate">
                     {t('sunkFundsLabel')}
                   </p>
-                  <p className="font-bold font-mono text-sm text-foreground leading-tight">
+                  <p className="font-bold tabular-nums text-sm text-foreground leading-tight">
                     {formatCurrency(budget.sunkSelectedBDT, 'BDT', language)}
                   </p>
-                  <p className="text-[9px] text-muted-foreground leading-none">
+                  <p className="text-xs text-muted-foreground leading-none">
                     {t('combinedTotal')}: {formatCurrency(budget.totalSelectedBDT, 'BDT', language)}
                   </p>
                 </div>
@@ -89,7 +89,7 @@ export function MiniSummaryBar() {
               {/* Rate chip */}
               <button
                 onClick={() => setRateModalOpen(true)}
-                className="shrink-0 flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-[11px] font-mono font-medium hover:bg-emerald-500/20 transition-colors"
+                className="shrink-0 flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-xs tabular-nums font-medium hover:bg-emerald-500/20 transition-colors"
                 title={t('exchangeRate')}
               >
                 <span>€1=৳{formatExchangeRate(effectiveRate, language)}</span>

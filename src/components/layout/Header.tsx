@@ -126,7 +126,7 @@ export function Header({ activeTab = 'overview', onTabChange }: HeaderProps) {
             {/* Single Source of Truth Exchange Rate Chip */}
             <button
               onClick={() => setRateModalOpen(true)}
-              className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-800 dark:text-emerald-300 text-xs font-mono font-semibold hover:bg-emerald-500/20 transition-all cursor-pointer"
+              className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-800 dark:text-emerald-300 text-xs tabular-nums font-semibold hover:bg-emerald-500/20 transition-all cursor-pointer"
               title={t('exchangeRate')}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />

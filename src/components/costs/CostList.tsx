@@ -131,7 +131,7 @@ export function CostList() {
               placeholder={t('searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 pr-8 h-9 text-xs sm:text-sm bg-muted/40 focus-visible:ring-1 border-border/70"
+              className="pl-9 pr-8 h-9 text-base sm:text-sm bg-muted/40 focus-visible:ring-1 border-border/70"
             />
             {searchQuery && (
               <button
@@ -160,7 +160,7 @@ export function CostList() {
 
         {/* Filter Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs">
-          <span className="text-muted-foreground text-[11px] font-semibold uppercase pr-1 shrink-0 flex items-center gap-1">
+          <span className="text-muted-foreground text-xs font-semibold uppercase pr-1 shrink-0 flex items-center gap-1">
             <Filter className="h-3 w-3" />
             {language === 'bn' ? 'ফিল্টার:' : 'Filter:'}
           </span>
@@ -202,7 +202,7 @@ export function CostList() {
 
           <button
             onClick={() => setStatusFilter('EUR')}
-            className={`px-2.5 py-1 rounded-lg font-medium transition-all shrink-0 font-mono cursor-pointer ${
+            className={`px-2.5 py-1 rounded-lg font-medium transition-all shrink-0 tabular-nums cursor-pointer ${
               statusFilter === 'EUR'
                 ? 'bg-blue-600 text-white shadow-2xs font-semibold'
                 : 'bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground'
@@ -213,7 +213,7 @@ export function CostList() {
 
           <button
             onClick={() => setStatusFilter('BDT')}
-            className={`px-2.5 py-1 rounded-lg font-medium transition-all shrink-0 font-mono cursor-pointer ${
+            className={`px-2.5 py-1 rounded-lg font-medium transition-all shrink-0 tabular-nums cursor-pointer ${
               statusFilter === 'BDT'
                 ? 'bg-blue-600 text-white shadow-2xs font-semibold'
                 : 'bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground'
@@ -280,7 +280,7 @@ export function CostList() {
                     <span className="block text-sm md:text-base font-bold leading-tight truncate">
                       {language === 'bn' ? category.labelBn : category.labelEn}
                     </span>
-                    <span className="block text-[11px] text-muted-foreground mt-0.5 font-mono">
+                    <span className="block text-xs text-muted-foreground mt-0.5 tabular-nums">
                       {language === 'bn' ? 'মোট: ' : 'Total: '}
                       <span className="font-semibold text-foreground">
                         {formatCurrency(categoryTotalBDT, 'BDT', language)}
@@ -302,7 +302,7 @@ export function CostList() {
                 <div className="flex items-center gap-2 shrink-0">
                   <Badge
                     variant={isCategoryComplete ? 'success' : 'secondary'}
-                    className="text-xs px-2 py-0.5 font-mono font-medium"
+                    className="text-xs px-2 py-0.5 tabular-nums font-medium"
                   >
                     {language === 'bn'
                       ? `${formatNumber(arrangedInCat, language)} / ${formatNumber(includedInCat.length, language)}`
@@ -346,7 +346,7 @@ export function CostList() {
                         >
                           <Minus className="h-4 w-4" />
                         </button>
-                        <span className="w-10 text-center font-mono font-bold text-base" aria-live="polite">
+                        <span className="w-10 text-center tabular-nums font-bold text-base" aria-live="polite">
                           {formatNumber(uniAssistCount, language)}
                         </span>
                         <button

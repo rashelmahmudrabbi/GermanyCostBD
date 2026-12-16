@@ -161,7 +161,7 @@ export function ScenarioCompare() {
                       }`}
                     >
                       <p>{language === 'bn' ? p.labelBn : p.labelEn}</p>
-                      <p className="text-xs opacity-75 mt-0.5 font-mono">
+                      <p className="text-xs opacity-75 mt-0.5 tabular-nums">
                         {key === 'budget' ? '-15%' : key === 'standard' ? '1.0x' : '+25%'}
                       </p>
                     </button>
@@ -188,14 +188,14 @@ export function ScenarioCompare() {
                   {Object.entries(cities).map(([key, c]: [string, any]) => (
                     <SelectItem key={key} value={key} className="text-xs">
                       <span>{language === 'bn' ? c.labelBn : c.labelEn}</span>
-                      <span className="text-[11px] text-muted-foreground ml-2 font-mono">
+                      <span className="text-xs text-muted-foreground ml-2 tabular-nums">
                         ({c.rentMultiplier > 1 ? `+${Math.round((c.rentMultiplier - 1) * 100)}%` : `${Math.round((c.rentMultiplier - 1) * 100)}%`})
                       </span>
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {language === 'bn'
                   ? 'শহরভেদে বাসাভাড়া ও জীবনযাত্রার খরচের গড় হিসাব সমন্বয় করা হয়।'
                   : 'Adjusts local rent and daily living expenses per city cost index.'}
@@ -211,7 +211,7 @@ export function ScenarioCompare() {
             <p className="font-semibold text-xs text-foreground">
               {language === 'bn' ? 'কোনো দৃশ্যপট সংরক্ষিত নেই' : 'No saved scenarios yet'}
             </p>
-            <p className="text-[11px] max-w-sm mx-auto">
+            <p className="text-xs max-w-sm mx-auto">
               {language === 'bn'
                 ? 'বিভিন্ন শহর ও বাজেটের মধ্যে সরাসরি তুলনা দেখতে উপরের "+ দৃশ্যপট যোগ করুন" বাটনে ক্লিক করুন।'
                 : 'Click "+ Add Scenario" above to save and compare up to 3 customized budget variations.'}
@@ -246,10 +246,10 @@ export function ScenarioCompare() {
 
                       <div className="space-y-1">
                         <span className="text-xs text-muted-foreground block">{t('heroHeadline')}</span>
-                        <p className="text-base font-bold font-mono text-foreground">
+                        <p className="text-base font-bold tabular-nums text-foreground">
                           {formatCurrency(scBudget.sunkSelectedBDT, 'BDT', language)}
                         </p>
-                        <p className="text-[11px] font-mono">
+                        <p className="text-xs tabular-nums">
                           {diffSunk === 0 ? (
                             <span className="text-muted-foreground">
                               {language === 'bn' ? 'বর্তমানটির সমান' : 'Matches current'}

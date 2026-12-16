@@ -65,7 +65,7 @@ export function SavingsGoal() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
             <div className="p-3 rounded-xl bg-muted/40 border border-border/60">
               <p className="text-xs text-muted-foreground">{bn ? 'আরও লাগবে (মোট)' : 'Still needed (total)'}</p>
-              <p className="text-base font-bold font-mono mt-0.5">
+              <p className="text-base font-bold tabular-nums mt-0.5">
                 {formatCurrency(goal.remainingBDT, 'BDT', language)}
               </p>
             </div>
@@ -73,7 +73,7 @@ export function SavingsGoal() {
               <p className="text-xs text-muted-foreground">
                 {bn ? 'ইনটেক পর্যন্ত সময়' : 'Time until intake'}
               </p>
-              <p className="text-base font-bold font-mono mt-0.5">
+              <p className="text-base font-bold tabular-nums mt-0.5">
                 {goal.status === 'saving'
                   ? bn
                     ? `${formatNumber(goal.monthsLeft, language)} মাস`
@@ -84,7 +84,7 @@ export function SavingsGoal() {
             </div>
             <div className="p-3 rounded-xl bg-primary/5 border border-primary/25">
               <p className="text-xs text-muted-foreground">{bn ? 'প্রতি মাসে সঞ্চয়' : 'Save per month'}</p>
-              <p className="text-base font-bold font-mono mt-0.5 text-primary">
+              <p className="text-base font-bold tabular-nums mt-0.5 text-primary">
                 {formatCurrency(goal.monthlyBDT, 'BDT', language)}
               </p>
             </div>

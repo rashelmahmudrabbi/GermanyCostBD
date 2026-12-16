@@ -106,10 +106,10 @@ export function ExchangeRateModal({ open, onOpenChange }: ExchangeRateModalProps
             <p className="text-xs text-muted-foreground font-medium">
               ১ ইউরো (EUR) =
             </p>
-            <p className="text-3xl font-extrabold font-mono text-foreground tracking-tight">
+            <p className="text-3xl font-extrabold tabular-nums text-foreground tracking-tight">
               ৳{formatExchangeRate(effectiveRate, language)}
             </p>
-            <div className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground pt-1">
+            <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground pt-1">
               <span>{t('rateUpdated')}: {relativeTime}</span>
               <span>•</span>
               <span title={exactFormattedDate} className="cursor-help underline decoration-dotted">
@@ -117,7 +117,7 @@ export function ExchangeRateModal({ open, onOpenChange }: ExchangeRateModalProps
               </span>
             </div>
             {(rateWarning || exchangeRate.source === 'fallback-cache') && (
-              <p className="text-[11px] text-amber-600 dark:text-amber-400 pt-1">
+              <p className="text-xs text-amber-600 dark:text-amber-400 pt-1">
                 {rateWarning ||
                   (language === 'bn'
                     ? 'এটি সংরক্ষিত রেট — লাইভ রেট লোড হলে আপডেট হবে।'
@@ -135,7 +135,7 @@ export function ExchangeRateModal({ open, onOpenChange }: ExchangeRateModalProps
                   ({language === 'bn' ? 'স্টুডেন্ট ফাইলে ব্যাংক ফি' : 'TT & Bank spread'})
                 </span>
               </span>
-              <span className="font-mono font-bold text-primary">
+              <span className="tabular-nums font-bold text-primary">
                 +{formatExchangeRate(exchangeRate.bankMargin, language)}%
               </span>
             </div>
@@ -176,7 +176,7 @@ export function ExchangeRateModal({ open, onOpenChange }: ExchangeRateModalProps
                   value={exchangeRate.manualRate || ''}
                   onChange={(e) => setExchangeRate({ manualRate: parseAmountInput(e.target.value) ?? 0 })}
                   placeholder="134.48"
-                  className="font-mono text-sm h-8"
+                  className="tabular-nums text-base sm:text-sm h-8"
                 />
               </div>
             )}

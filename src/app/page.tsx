@@ -188,7 +188,7 @@ export default function HomePage() {
       <div className="hidden print:block p-8 text-black space-y-6">
         <div className="border-b pb-4">
           <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-black tracking-tight">GermanyCostBD</h1>
+            <h1 className="text-2xl font-extrabold tracking-tight">GermanyCostBD</h1>
             <span className="text-xs text-gray-500">germanycostbd-omega.vercel.app</span>
           </div>
           <p className="text-sm font-semibold text-gray-700 mt-1">
@@ -219,7 +219,7 @@ export default function HomePage() {
         <div className="grid grid-cols-3 gap-4 p-4 border border-gray-300 rounded-lg bg-gray-50">
           <div>
             <p className="text-xs font-bold text-gray-600 uppercase">{t('sunkFundsLabel')}</p>
-            <p className="text-xl font-bold font-mono text-gray-900 mt-0.5">
+            <p className="text-xl font-bold tabular-nums text-gray-900 mt-0.5">
               {formatCurrency(budget.sunkSelectedBDT, 'BDT', language)}
             </p>
             <p className="text-xs text-gray-500">
@@ -229,7 +229,7 @@ export default function HomePage() {
 
           <div>
             <p className="text-xs font-bold text-gray-600 uppercase">{t('retainedFundsLabel')}</p>
-            <p className="text-xl font-bold font-mono text-emerald-800 mt-0.5">
+            <p className="text-xl font-bold tabular-nums text-emerald-800 mt-0.5">
               {formatCurrency(budget.retainedSelectedBDT, 'BDT', language)}
             </p>
             <p className="text-xs text-gray-500">{t('retainedFundsDesc')}</p>
@@ -237,7 +237,7 @@ export default function HomePage() {
 
           <div>
             <p className="text-xs font-bold text-gray-600 uppercase">{t('combinedTotal')}</p>
-            <p className="text-xl font-bold font-mono text-blue-900 mt-0.5">
+            <p className="text-xl font-bold tabular-nums text-blue-900 mt-0.5">
               {formatCurrency(budget.totalSelectedBDT, 'BDT', language)}
             </p>
             <p className="text-xs text-gray-500">
@@ -273,8 +273,8 @@ export default function HomePage() {
                     )}
                   </td>
                   <td className="py-1.5 px-2 text-gray-600 capitalize">{item.category}</td>
-                  <td className="py-1.5 px-2 text-right font-mono">{formatCurrency(item.estimate, item.currency, language)}</td>
-                  <td className="py-1.5 px-2 text-right font-mono font-semibold">
+                  <td className="py-1.5 px-2 text-right tabular-nums">{formatCurrency(item.estimate, item.currency, language)}</td>
+                  <td className="py-1.5 px-2 text-right tabular-nums font-semibold">
                     {formatCurrency(item.currency === 'BDT' ? item.estimate : item.estimate * effectiveRate, 'BDT', language)}
                   </td>
                   <td className="py-1.5 px-2 text-center text-xs">
@@ -313,8 +313,8 @@ export default function HomePage() {
                     )}
                   </td>
                   <td className="py-1.5 px-2 text-gray-600 capitalize">{item.category}</td>
-                  <td className="py-1.5 px-2 text-right font-mono">{formatCurrency(item.estimate, item.currency, language)}</td>
-                  <td className="py-1.5 px-2 text-right font-mono font-semibold">
+                  <td className="py-1.5 px-2 text-right tabular-nums">{formatCurrency(item.estimate, item.currency, language)}</td>
+                  <td className="py-1.5 px-2 text-right tabular-nums font-semibold">
                     {formatCurrency(item.currency === 'BDT' ? item.estimate : item.estimate * effectiveRate, 'BDT', language)}
                   </td>
                   <td className="py-1.5 px-2 text-center text-xs">
@@ -337,7 +337,7 @@ export default function HomePage() {
          ========================================================================= */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 space-y-6 print:hidden">
         <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-extrabold">
             {language === 'bn'
               ? 'জার্মানিতে পড়াশোনার খরচ পরিকল্পনা'
               : 'Study in Germany Cost Planner'}

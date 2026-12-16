@@ -238,7 +238,7 @@ export function ExportShare() {
               type="text"
               readOnly
               value={shareUrl}
-              className="bg-transparent flex-1 outline-none text-muted-foreground truncate font-mono text-[11px]"
+              className="bg-transparent flex-1 outline-none text-muted-foreground truncate tabular-nums text-xs"
             />
             <Button
               size="sm"
@@ -258,7 +258,7 @@ export function ExportShare() {
 
         {/* Reset Action */}
         <div className="pt-3 border-t border-border/60 flex items-center justify-between">
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {language === 'bn' ? 'সবকিছু ডিফল্ট করতে চান?' : 'Need a fresh start?'}
           </span>
           <button

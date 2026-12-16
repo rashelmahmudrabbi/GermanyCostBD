@@ -52,7 +52,7 @@ export function ProfileDialog({ open, onOpenChange }: { open: boolean; onOpenCha
   };
 
   const textareaClass =
-    'w-full rounded-md border border-input bg-background px-3 py-2 text-sm leading-relaxed placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y';
+    'w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm leading-relaxed placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

@@ -148,7 +148,7 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
             </div>
 
             {/* Source domain + freshness link */}
-            <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-muted-foreground">
+            <div className="flex items-center gap-1.5 mt-0.5 text-xs text-muted-foreground">
               <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${freshnessColor}`} />
 
               {domain ? (
@@ -161,7 +161,7 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
                   <span>{domain}</span>
                   <ExternalLink className="h-2.5 w-2.5 opacity-60" />
                   {item.lastVerified && (
-                    <span className="opacity-70 font-mono ml-1">
+                    <span className="opacity-70 tabular-nums ml-1">
                       · {formatDateLocalized(item.lastVerified, language)}
                     </span>
                   )}
@@ -178,16 +178,16 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
         {/* Right: Amounts & Secondary Menu */}
         <div className="flex items-center gap-3 shrink-0">
           <div className="text-right">
-            <p className="font-bold font-mono text-xs sm:text-sm text-foreground">
+            <p className="font-bold tabular-nums text-xs sm:text-sm text-foreground">
               {formatCurrency(item.estimate, item.currency, language)}
             </p>
             {item.currency === 'EUR' && (
-              <p className="text-[11px] text-muted-foreground font-mono">
+              <p className="text-xs text-muted-foreground tabular-nums">
                 ≈ {formatCurrency(bdtEstimate, 'BDT', language)}
               </p>
             )}
             {item.actualPaid !== null && (
-              <p className="text-xs font-mono text-emerald-600 dark:text-emerald-400">
+              <p className="text-xs tabular-nums text-emerald-600 dark:text-emerald-400">
                 {t('actualPaid')}: {formatCurrency(item.actualPaid, item.currency, language)}
               </p>
             )}
@@ -261,7 +261,7 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
             {/* Editable inputs */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-muted/30 p-2.5 rounded-lg border border-border/40">
               <div>
-                <label className="text-[11px] font-semibold text-foreground block mb-1">
+                <label className="text-xs font-semibold text-foreground block mb-1">
                   {t('estimate')} ({item.currency})
                 </label>
                 <Input
@@ -269,12 +269,12 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
                   inputMode="decimal"
                   value={item.estimate}
                   onChange={(e) => setEstimate(item.id, parseAmountInput(e.target.value) ?? 0)}
-                  className="h-8 text-xs font-mono bg-background"
+                  className="h-8 text-base sm:text-sm tabular-nums bg-background"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] font-semibold text-foreground block mb-1">
+                <label className="text-xs font-semibold text-foreground block mb-1">
                   {t('actualPaid')} ({item.currency})
                 </label>
                 <Input
@@ -285,7 +285,7 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
                     const val = e.target.value;
                     setActualPaid(item.id, val.trim() === '' ? null : parseAmountInput(val) ?? 0);
                   }}
-                  className="h-8 text-xs font-mono bg-background"
+                  className="h-8 text-base sm:text-sm tabular-nums bg-background"
                   placeholder="—"
                 />
               </div>
@@ -294,11 +294,11 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
             {/* Personal note: the visitor's own expense description */}
             <div className="bg-muted/30 p-2.5 rounded-lg border border-border/40">
               <div className="flex items-center justify-between mb-1">
-                <label htmlFor={`user-note-${item.id}`} className="text-[11px] font-semibold text-foreground">
+                <label htmlFor={`user-note-${item.id}`} className="text-xs font-semibold text-foreground">
                   {language === 'bn' ? 'আমার নোট' : 'My note'}
                 </label>
                 {item.userNote?.trim() && (
-                  <span className="inline-flex items-center gap-0.5 text-[11px] text-emerald-600 dark:text-emerald-400">
+                  <span className="inline-flex items-center gap-0.5 text-xs text-emerald-600 dark:text-emerald-400">
                     <Check className="h-3 w-3" />
                     {language === 'bn' ? 'সেভ হয়েছে' : 'Saved'}
                   </span>
@@ -315,7 +315,7 @@ export function CostItemCard({ item, onOpenMobileEdit }: CostItemCardProps) {
                     ? 'নিজের মতো করে লিখুন — যেমন: ৫ জানুয়ারি স্টুডেন্ট ফাইল দিয়ে পেমেন্ট করেছি, রসিদ Drive-এ আছে'
                     : 'Write it your way — e.g. paid via student file on 5 Jan, receipt in Drive'
                 }
-                className="w-full rounded-md border border-input bg-background px-2.5 py-2 text-xs leading-relaxed placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y"
+                className="w-full rounded-md border border-input bg-background px-2.5 py-2 text-base sm:text-sm leading-relaxed placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y"
               />
             </div>
 

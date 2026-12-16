@@ -104,9 +104,9 @@ export function BudgetCharts({ categories = costsData.categories, onCategorySele
             <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: data.color }} />
             <span>{data.name}</span>
           </div>
-          <div className="flex items-center justify-between gap-3 font-mono">
+          <div className="flex items-center justify-between gap-3 tabular-nums">
             <span className="text-primary font-bold">{formatCurrency(data.value, 'BDT', language)}</span>
-            <span className="text-muted-foreground text-[11px]">({formatNumber(percent, language)}%)</span>
+            <span className="text-muted-foreground text-xs">({formatNumber(percent, language)}%)</span>
           </div>
         </div>
       );
@@ -174,13 +174,13 @@ export function BudgetCharts({ categories = costsData.categories, onCategorySele
         <div className="grid grid-cols-2 gap-2 mb-4 p-2.5 rounded-xl bg-muted/30 border border-border/40 text-xs">
           <div>
             <span className="text-xs text-muted-foreground block">{t('heroHeadline')}</span>
-            <span className="font-bold font-mono text-sm text-foreground">
+            <span className="font-bold tabular-nums text-sm text-foreground">
               {formatCurrency(budget.sunkSelectedBDT, 'BDT', language)}
             </span>
           </div>
           <div>
             <span className="text-xs text-muted-foreground block">{t('retainedFunds')}</span>
-            <span className="font-bold font-mono text-sm text-emerald-600 dark:text-emerald-400">
+            <span className="font-bold tabular-nums text-sm text-emerald-600 dark:text-emerald-400">
               {formatCurrency(budget.retainedSelectedBDT, 'BDT', language)}
             </span>
           </div>
@@ -242,7 +242,7 @@ export function BudgetCharts({ categories = costsData.categories, onCategorySele
                 <span className="text-xs font-medium text-muted-foreground leading-none">
                   {t('selectedBudget')}
                 </span>
-                <span className="text-sm sm:text-base font-black font-mono text-foreground mt-1 leading-tight tracking-tight">
+                <span className="text-sm sm:text-base font-extrabold tabular-nums text-foreground mt-1 leading-tight tracking-tight">
                   {formatCurrency(donutTotal, 'BDT', language)}
                 </span>
               </div>
@@ -272,9 +272,9 @@ export function BudgetCharts({ categories = costsData.categories, onCategorySele
                       />
                       <span className="truncate font-medium">{d.name}</span>
                     </div>
-                    <div className="flex items-center gap-2 font-mono shrink-0 ml-2">
+                    <div className="flex items-center gap-2 tabular-nums shrink-0 ml-2">
                       <span className="font-semibold">{formatCurrency(d.value, 'BDT', language)}</span>
-                      <span className="text-muted-foreground w-7 text-right font-sans text-[11px]">
+                      <span className="text-muted-foreground w-7 text-right font-sans text-xs">
                         {formatNumber(percent, language)}%
                       </span>
                     </div>
@@ -290,13 +290,13 @@ export function BudgetCharts({ categories = costsData.categories, onCategorySele
               <BarChart data={barData} margin={{ top: 10, right: 10, left: 10, bottom: 25 }}>
                 <XAxis
                   dataKey="name"
-                  tick={{ fontSize: 11 }}
+                  tick={{ fontSize: 12 }}
                   interval={0}
                   angle={-15}
                   textAnchor="end"
                 />
                 <YAxis
-                  tick={{ fontSize: 10 }}
+                  tick={{ fontSize: 12 }}
                   tickFormatter={(val) => `৳${(val / 1000).toFixed(0)}k`}
                 />
                 <RechartsTooltip
@@ -317,7 +317,7 @@ export function BudgetCharts({ categories = costsData.categories, onCategorySele
                     fontSize: '12px',
                   }}
                 />
-                <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '6px' }} />
+                <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '6px' }} />
                 <Bar dataKey="min" fill="#94a3b8" name={t('minBudget')} radius={[4, 4, 0, 0]} />
                 <Bar dataKey="selected" fill="#0284c7" name={t('selectedBudget')} radius={[4, 4, 0, 0]} />
                 <Bar dataKey="actual" fill="#10b981" name={t('actualSpent')} radius={[4, 4, 0, 0]} />
@@ -346,16 +346,16 @@ export function BudgetCharts({ categories = costsData.categories, onCategorySele
                       <td className="py-2 pr-3 font-medium">
                         {language === 'bn' ? cat.labelBn : cat.labelEn}
                       </td>
-                      <td className="py-2 px-2 text-right font-mono">
+                      <td className="py-2 px-2 text-right tabular-nums">
                         {formatCurrency(b?.minBDT || 0, 'BDT', language)}
                       </td>
-                      <td className="py-2 px-2 text-right font-mono font-semibold">
+                      <td className="py-2 px-2 text-right tabular-nums font-semibold">
                         {formatCurrency(b?.selectedBDT || 0, 'BDT', language)}
                       </td>
-                      <td className="py-2 px-2 text-right font-mono text-emerald-600 dark:text-emerald-400">
+                      <td className="py-2 px-2 text-right tabular-nums text-emerald-600 dark:text-emerald-400">
                         {formatCurrency(b?.actualBDT || 0, 'BDT', language)}
                       </td>
-                      <td className="py-2 pl-2 text-right font-mono">
+                      <td className="py-2 pl-2 text-right tabular-nums">
                         {formatCurrency(b?.maxBDT || 0, 'BDT', language)}
                       </td>
                     </tr>
